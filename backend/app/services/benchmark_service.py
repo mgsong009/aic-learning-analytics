@@ -12,7 +12,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import AsyncSessionLocal
 from app.models.db_models import Assignment, BenchmarkRun, BenchmarkRunItem, Submission, User
 from app.schemas.benchmark import BenchmarkRunCreate
-from app.services.job_service import PIPELINE_VERSION, _build_backend_info
+from app.services.job_service import (
+    PIPELINE_VERSION,
+    _build_backend_info,
+    _safe_round,
+)
+from app.services.job_service import _build_submission_payload as _build_job_payload
 from app.services.pipeline_client import call_pipeline
 
 
@@ -103,17 +108,8 @@ async def list_benchmark_runs(db: AsyncSession, limit: int = 20) -> dict:
 
 
 async def get_benchmark_run_detail(db: AsyncSession, run_id: str) -> dict:
-    run = (await db.execute(
-        select(BenchmarkRun).where(BenchmarkRun.run_id == run_id)
-    )).scalar_one_or_none()
-    if not run:
-        raise HTTPException(status_code=404, detail=f"Benchmark run {run_id} was not found")
-
-    items = list((await db.execute(
-        select(BenchmarkRunItem)
-        .where(BenchmarkRunItem.benchmark_run_id == run.id)
-        .order_by(BenchmarkRunItem.sample_index)
-    )).scalars().all())
+    run = await _get_benchmark_run_or_404(db, run_id)
+    items = await _get_benchmark_items(db, run.id)
     return {
         **_serialize_run_summary(run),
         "pipeline_version": run.pipeline_version,
@@ -177,11 +173,7 @@ async def _run_benchmark(run_id: str):
             )
             await session.commit()
 
-            items = list((await session.execute(
-                select(BenchmarkRunItem)
-                .where(BenchmarkRunItem.benchmark_run_id == run.id)
-                .order_by(BenchmarkRunItem.sample_index)
-            )).scalars().all())
+            items = await _get_benchmark_items(session, run.id)
 
             for item in items:
                 await _run_benchmark_item(session, run.id, item)
@@ -190,9 +182,7 @@ async def _run_benchmark(run_id: str):
             await _finalize_benchmark_run(session, run.id)
         except Exception as exc:
             await session.rollback()
-            run = (await session.execute(
-                select(BenchmarkRun).where(BenchmarkRun.run_id == run_id)
-            )).scalar_one_or_none()
+            run = await _find_benchmark_run(session, run_id)
             if run:
                 await session.execute(
                     update(BenchmarkRun)
@@ -251,31 +241,11 @@ async def _build_submission_payload(session: AsyncSession, submission_id: int | 
     if submission_id is None:
         raise ValueError("Benchmark item is not linked to a submission")
 
-    row = (await session.execute(
-        select(Submission, Assignment, User)
-        .join(Assignment, Submission.assignment_id == Assignment.id)
-        .join(User, Submission.student_id == User.id)
-        .where(Submission.id == submission_id)
-    )).first()
-    if not row:
-        raise ValueError(f"Submission {submission_id} not found")
-
-    sub, assignment, student = row
-    return {
-        "submission_id": sub.id,
-        "course_code": assignment.course_code or "default",
-        "assignment_title": assignment.title,
-        "user_id_str": student.user_id_str,
-        "chatgpt_before": sub.chatgpt_before,
-        "user_prompt": sub.user_prompt,
-        "essay": sub.essay,
-    }
+    return await _build_job_payload(session, submission_id)
 
 
 async def _refresh_run_progress(session: AsyncSession, benchmark_run_id: int):
-    items = list((await session.execute(
-        select(BenchmarkRunItem).where(BenchmarkRunItem.benchmark_run_id == benchmark_run_id)
-    )).scalars().all())
+    items = await _get_benchmark_items(session, benchmark_run_id)
     processed = sum(1 for item in items if item.status in ("completed", "failed", "skipped"))
     failed = sum(1 for item in items if item.status == "failed")
     await session.execute(
@@ -287,11 +257,7 @@ async def _refresh_run_progress(session: AsyncSession, benchmark_run_id: int):
 
 
 async def _finalize_benchmark_run(session: AsyncSession, benchmark_run_id: int):
-    items = list((await session.execute(
-        select(BenchmarkRunItem)
-        .where(BenchmarkRunItem.benchmark_run_id == benchmark_run_id)
-        .order_by(BenchmarkRunItem.sample_index)
-    )).scalars().all())
+    items = await _get_benchmark_items(session, benchmark_run_id)
 
     included_items = [item for item in items if not item.is_warmup]
     completed_items = [item for item in included_items if item.status == "completed"]
@@ -320,19 +286,21 @@ async def _finalize_benchmark_run(session: AsyncSession, benchmark_run_id: int):
     await session.commit()
 
 
-async def _get_benchmark_run(session: AsyncSession, run_id: str) -> BenchmarkRun:
-    run = (await session.execute(
+async def _find_benchmark_run(session: AsyncSession, run_id: str) -> BenchmarkRun | None:
+    return (await session.execute(
         select(BenchmarkRun).where(BenchmarkRun.run_id == run_id)
     )).scalar_one_or_none()
+
+
+async def _get_benchmark_run(session: AsyncSession, run_id: str) -> BenchmarkRun:
+    run = await _find_benchmark_run(session, run_id)
     if not run:
         raise ValueError(f"Benchmark run {run_id} was not found")
     return run
 
 
 async def _get_benchmark_run_or_404(session: AsyncSession, run_id: str) -> BenchmarkRun:
-    run = (await session.execute(
-        select(BenchmarkRun).where(BenchmarkRun.run_id == run_id)
-    )).scalar_one_or_none()
+    run = await _find_benchmark_run(session, run_id)
     if not run:
         raise HTTPException(status_code=404, detail=f"Benchmark run {run_id} was not found")
     return run
@@ -349,11 +317,11 @@ async def _get_benchmark_items(session: AsyncSession, benchmark_run_id: int) -> 
 def _build_metric_snapshot(result: dict) -> dict:
     return {
         "scores": {
-            "pi": _scale_score(result.get("pi")),
-            "ui": _scale_score(result.get("ui")),
-            "oi": _scale_score(result.get("oi")),
-            "aic": _scale_score(result.get("aic")),
-            "topic": _scale_score(result.get("topic_score")),
+            "pi": _safe_round(result.get("pi")),
+            "ui": _safe_round(result.get("ui")),
+            "oi": _safe_round(result.get("oi")),
+            "aic": _safe_round(result.get("aic")),
+            "topic": _safe_round(result.get("topic_score")),
         },
         "raw": {
             "pi": result.get("pi"),
@@ -408,12 +376,6 @@ def _percentile(values: list[float], percentile: int) -> float | None:
     upper = min(lower + 1, len(ordered) - 1)
     weight = rank - lower
     return round(ordered[lower] * (1 - weight) + ordered[upper] * weight, 3)
-
-
-def _scale_score(value) -> int | None:
-    if value is None:
-        return None
-    return round(float(value) * 100)
 
 
 def _stable_hash(value: dict) -> str:

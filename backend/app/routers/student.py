@@ -5,9 +5,17 @@ from app.database import get_db
 from app.dependencies import require_role
 from app.models.db_models import Assignment, Submission, Metric
 from app.services import student_service as svc
+from app.services.common import round_avg
 
 router = APIRouter()
 student_only = require_role("student")
+
+
+def _class_avg(avg_row) -> dict:
+    return {
+        key: round_avg(getattr(avg_row, f"avg_{key}")) if avg_row else None
+        for key in ("aic", "pi", "ui", "oi")
+    }
 
 
 @router.get("/dashboard")
@@ -31,7 +39,7 @@ async def student_dashboard(user: dict = Depends(student_only), db: AsyncSession
             "assignment_id": asgn.id,
             "label": label,
             "aic": m.aic_score if m else None,
-            "class_avg": round(float(avg_row.avg_aic), 1) if avg_row and avg_row.avg_aic else None,
+            "class_avg": round_avg(avg_row.avg_aic) if avg_row else None,
         })
         metrics_history.append({
             "label": label,
@@ -63,12 +71,7 @@ async def student_dashboard(user: dict = Depends(student_only), db: AsyncSession
     class_avg_row = class_avgs.get(latest_asgn_id) if latest_asgn_id else None
     class_avg = {}
     if class_avg_row:
-        class_avg = {
-            "aic": round(float(class_avg_row.avg_aic), 1) if class_avg_row.avg_aic else None,
-            "pi": round(float(class_avg_row.avg_pi), 1) if class_avg_row.avg_pi else None,
-            "ui": round(float(class_avg_row.avg_ui), 1) if class_avg_row.avg_ui else None,
-            "oi": round(float(class_avg_row.avg_oi), 1) if class_avg_row.avg_oi else None,
-        }
+        class_avg = _class_avg(class_avg_row)
 
     rank, total = (None, 0)
     if latest_asgn_id:
@@ -163,12 +166,7 @@ async def student_assignment_detail(
             "pi_complexity": m.pi_complexity, "ui_distance": m.ui_distance,
             "ui_newinfo_ratio": m.ui_newinfo_ratio, "embedding_backend": m.embedding_backend,
         } if m else None,
-        "class_avg": {
-            "aic": round(float(avg_row.avg_aic), 1) if avg_row and avg_row.avg_aic else None,
-            "pi": round(float(avg_row.avg_pi), 1) if avg_row and avg_row.avg_pi else None,
-            "ui": round(float(avg_row.avg_ui), 1) if avg_row and avg_row.avg_ui else None,
-            "oi": round(float(avg_row.avg_oi), 1) if avg_row and avg_row.avg_oi else None,
-        } if avg_row else None,
+        "class_avg": _class_avg(avg_row) if avg_row else None,
     }
 
 
@@ -192,13 +190,7 @@ async def student_growth(user: dict = Depends(student_only), db: AsyncSession = 
             "topic": m.topic_score if m else None,
         })
         avg_row = class_avgs.get(asgn.id)
-        class_avg_trend.append({
-            "label": label,
-            "aic": round(float(avg_row.avg_aic), 1) if avg_row and avg_row.avg_aic else None,
-            "pi": round(float(avg_row.avg_pi), 1) if avg_row and avg_row.avg_pi else None,
-            "ui": round(float(avg_row.avg_ui), 1) if avg_row and avg_row.avg_ui else None,
-            "oi": round(float(avg_row.avg_oi), 1) if avg_row and avg_row.avg_oi else None,
-        })
+        class_avg_trend.append({"label": label, **_class_avg(avg_row)})
 
     return {"assignments": assignments, "class_avg_trend": class_avg_trend}
 

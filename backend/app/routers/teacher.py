@@ -7,6 +7,11 @@ from app.models.db_models import User, Assignment, Submission, Metric, ClassEnro
 from app.schemas.teacher import FeedbackCreate, FeedbackCreated, TeacherAssignmentList
 from app.services import teacher_service as svc
 from app.services import teacher_analytics_stats as stats
+from app.services.common import round_avg
+from app.services.student_service import (
+    get_feedback_for_assignment,
+    get_student_submissions_with_metrics,
+)
 
 router = APIRouter()
 teacher_only = require_role("teacher")
@@ -68,8 +73,8 @@ async def teacher_dashboard(user: dict = Depends(teacher_only), db: AsyncSession
     for i, row in enumerate(trend_rows):
         trend.append({
             "label": f"A{i+1}",
-            "aic": round(float(row.avg_aic), 1) if row.avg_aic else None,
-            "pi": round(float(row.avg_pi), 1) if row.avg_pi else None,
+            "aic": round_avg(row.avg_aic),
+            "pi": round_avg(row.avg_pi),
         })
 
     total_students = len(rows)
@@ -178,7 +183,7 @@ async def teacher_student_detail(
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
 
-    rows = await svc.get_student_all_submissions(student_id, cls.id, db)
+    rows = await get_student_submissions_with_metrics(student_id, cls.id, db)
 
     trend, assignments = [], []
     latest_m = None
@@ -197,7 +202,7 @@ async def teacher_student_detail(
             latest_m = m
 
     latest_asgn_id = rows[-1][1].id if rows else None
-    fb = await svc.get_student_feedback(student_id, latest_asgn_id, db) if latest_asgn_id else None
+    fb = await get_feedback_for_assignment(student_id, latest_asgn_id, db) if latest_asgn_id else None
 
     weak_metrics = []
     if latest_m:

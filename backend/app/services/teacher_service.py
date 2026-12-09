@@ -4,6 +4,7 @@ from typing import List, Optional
 from app.models.db_models import (
     User, Class, ClassEnrollment, Assignment, Submission, Metric, TeacherFeedback
 )
+from app.services.student_service import get_feedback_for_assignment
 
 
 def _status(aic: Optional[int]) -> str:
@@ -157,34 +158,8 @@ async def get_class_analyzed_metric_rows(class_id: int, db: AsyncSession):
     return result.all()
 
 
-async def get_student_all_submissions(student_id: int, class_id: int, db: AsyncSession):
-    result = await db.execute(
-        select(Submission, Assignment, Metric)
-        .join(Assignment, Submission.assignment_id == Assignment.id)
-        .outerjoin(Metric, Metric.submission_id == Submission.id)
-        .where(Submission.student_id == student_id)
-        .where(Assignment.class_id == class_id)
-        .order_by(Assignment.created_at.asc())
-    )
-    return result.all()
-
-
-async def get_student_feedback(student_id: int, assignment_id: int, db: AsyncSession):
-    result = await db.execute(
-        select(TeacherFeedback)
-        .where(TeacherFeedback.student_id == student_id)
-        .where(TeacherFeedback.assignment_id == assignment_id)
-    )
-    return result.scalar_one_or_none()
-
-
 async def upsert_feedback(assignment_id: int, student_id: int, teacher_id: int, content: str, db: AsyncSession):
-    result = await db.execute(
-        select(TeacherFeedback)
-        .where(TeacherFeedback.assignment_id == assignment_id)
-        .where(TeacherFeedback.student_id == student_id)
-    )
-    fb = result.scalar_one_or_none()
+    fb = await get_feedback_for_assignment(student_id, assignment_id, db)
     if fb:
         fb.content = content
         fb.teacher_id = teacher_id

@@ -2,6 +2,9 @@ import math
 from collections import Counter, defaultdict
 from typing import Any, Dict, List, Optional
 
+DIFFICULTY_METHOD_NOTE = "Mean-shift adjusted AIC with assignment z-score and percentile rank."
+ANOMALY_METHOD_NOTE = "해석 주의 신호이며 조작을 단정하지 않습니다."
+
 
 def default_advanced_statistics() -> Dict[str, Any]:
     return {
@@ -15,14 +18,14 @@ def default_advanced_statistics() -> Dict[str, Any]:
             "overall_mean_aic": None,
             "summary": [],
             "students": [],
-            "method_note": "Mean-shift adjusted AIC with assignment z-score and percentile rank.",
+            "method_note": DIFFICULTY_METHOD_NOTE,
         },
         "confidence_intervals": [],
         "anomaly_detection": {
             "items": [],
             "summary_counts": {"total": 0, "high": 0, "caution": 0, "low": 0},
             "rule_counts": [],
-            "method_note": "해석 주의 신호이며 조작을 단정하지 않습니다.",
+            "method_note": ANOMALY_METHOD_NOTE,
         },
     }
 
@@ -107,14 +110,14 @@ def build_advanced_statistics(rows) -> Dict[str, Any]:
             "overall_mean_aic": _round(overall_mean),
             "summary": summary,
             "students": students,
-            "method_note": "Mean-shift adjusted AIC with assignment z-score and percentile rank.",
+            "method_note": DIFFICULTY_METHOD_NOTE,
         },
         "confidence_intervals": confidence_intervals,
         "anomaly_detection": {
             "items": anomaly_items,
             "summary_counts": summary_counts,
             "rule_counts": rule_counts,
-            "method_note": "해석 주의 신호이며 조작을 단정하지 않습니다.",
+            "method_note": ANOMALY_METHOD_NOTE,
         },
     }
 

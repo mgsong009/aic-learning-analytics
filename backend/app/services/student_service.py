@@ -1,21 +1,8 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
-from typing import Optional
 from app.models.db_models import (
     Class, ClassEnrollment, Assignment, Submission, Metric, TeacherFeedback
 )
-
-
-def _status(aic: Optional[int]) -> str:
-    if aic is None:
-        return "pending"
-    if aic >= 80:
-        return "excellent"
-    if aic >= 65:
-        return "good"
-    if aic >= 50:
-        return "average"
-    return "risk"
 
 
 async def get_student_class(student_id: int, db: AsyncSession):

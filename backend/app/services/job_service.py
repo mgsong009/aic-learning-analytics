@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select, update
 from app.database import AsyncSessionLocal
 from app.models.db_models import AnalysisJob, AnalysisRun, Metric, Submission, Assignment, User
-from app.services.pipeline_client import DEFAULT_KEYWORDS, call_pipeline
+from app.services.pipeline_client import PIPELINE_CONFIG, call_pipeline
 
 PIPELINE_MODEL = "paraphrase-multilingual-mpnet-base-v2"
 METRIC_VERSION = "v1.0.0"
@@ -255,7 +255,7 @@ def _scale_metrics(result: dict) -> dict:
     }
 
 
-def _safe_round(value) -> int:
+def _safe_round(value) -> int | None:
     if value is None:
         return None
     return round(float(value) * 100)
@@ -333,14 +333,7 @@ def _build_data_health(submission_data: dict) -> dict:
 
 def _build_backend_info(embedding_backend: str | None = None) -> dict:
     backend = (embedding_backend or "unknown").lower()
-    config = {
-        "pi_weights": [0.4, 0.3, 0.3],
-        "critical_keywords": DEFAULT_KEYWORDS,
-        "topic_score_alpha": 1.0,
-        "topic_score_beta": 1.0,
-        "backend_prefer": "sbert",
-    }
-    config_hash = hashlib.sha1(json.dumps(config, sort_keys=True).encode("utf-8")).hexdigest()[:7]
+    config_hash = hashlib.sha1(json.dumps(PIPELINE_CONFIG, sort_keys=True).encode("utf-8")).hexdigest()[:7]
     return {
         "embeddingBackend": backend.upper() if backend != "unknown" else "Unknown",
         "model": PIPELINE_MODEL,

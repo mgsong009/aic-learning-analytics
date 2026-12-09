@@ -7,6 +7,14 @@ DEFAULT_KEYWORDS = [
     "therefore", "consequently", "alternatively", "nevertheless",
 ]
 
+PIPELINE_CONFIG = {
+    "pi_weights": [0.4, 0.3, 0.3],
+    "critical_keywords": DEFAULT_KEYWORDS,
+    "topic_score_alpha": 1.0,
+    "topic_score_beta": 1.0,
+    "backend_prefer": "sbert",
+}
+
 
 async def call_pipeline(job_id: str, submission: dict) -> dict:
     payload = {
@@ -19,13 +27,7 @@ async def call_pipeline(job_id: str, submission: dict) -> dict:
             "user": submission["user_prompt"],
             "essay": submission["essay"],
         },
-        "config": {
-            "pi_weights": [0.4, 0.3, 0.3],
-            "critical_keywords": DEFAULT_KEYWORDS,
-            "topic_score_alpha": 1.0,
-            "topic_score_beta": 1.0,
-            "backend_prefer": "sbert",
-        },
+        "config": PIPELINE_CONFIG,
     }
 
     async with httpx.AsyncClient(timeout=120.0) as client:
