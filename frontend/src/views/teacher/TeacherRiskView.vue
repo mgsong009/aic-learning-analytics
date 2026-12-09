@@ -4,8 +4,7 @@ import { useRouter } from 'vue-router'
 import { getTeacherRiskStudents } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
-import BarChart from '@/components/charts/BarChart.vue'
-import ScatterChart from '@/components/charts/ScatterChart.vue'
+import ChartCanvas from '@/components/charts/ChartCanvas.vue'
 import { referenceStudents, referenceDashboard } from './teacherReferenceData'
 
 const router = useRouter()
@@ -178,11 +177,11 @@ const riskBarConfig = computed(() => ({
     <div class="grid-2 section-gap">
       <section class="card">
         <div class="card-header"><div><div class="card-title">Effort vs AI Dependency Scatter</div><div class="card-subtitle">X: AI 의존도, Y: AIC Score - 위험군 탐지</div></div></div>
-        <div class="card-body"><div class="chart-box"><ScatterChart :config="scatterConfig" /></div></div>
+        <div class="card-body"><div class="chart-box"><ChartCanvas :config="scatterConfig" /></div></div>
       </section>
       <section class="card">
         <div class="card-header"><div><div class="card-title">위험군 AIC 비교</div><div class="card-subtitle">위험군 학생 vs 반 평균</div></div></div>
-        <div class="card-body"><div class="chart-box"><BarChart :config="riskBarConfig" /></div></div>
+        <div class="card-body"><div class="chart-box"><ChartCanvas :config="riskBarConfig" /></div></div>
       </section>
     </div>
   </AppLayout>

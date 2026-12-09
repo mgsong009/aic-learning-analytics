@@ -78,9 +78,6 @@ function normalizeTeacherStudentDetail(data = {}) {
 }
 
 function normalizeTeacherAdvancedAnalytics(data = {}) {
-  const difficultyAdjusted = asObject(data.difficulty_adjusted_aic)
-  const anomalyDetection = asObject(data.anomaly_detection)
-
   return {
     scatter_data: asArray(data.scatter_data),
     correlation_matrix: asObject(data.correlation_matrix),
@@ -90,19 +87,6 @@ function normalizeTeacherAdvancedAnalytics(data = {}) {
     effort_correlation: data.effort_correlation ?? null,
     topic_oi_samples: asArray(data.topic_oi_samples),
     similarity_bands: asArray(data.similarity_bands),
-    difficulty_adjusted_aic: {
-      overall_mean_aic: difficultyAdjusted.overall_mean_aic ?? null,
-      summary: asArray(difficultyAdjusted.summary),
-      students: asArray(difficultyAdjusted.students),
-      method_note: difficultyAdjusted.method_note || '',
-    },
-    confidence_intervals: asArray(data.confidence_intervals),
-    anomaly_detection: {
-      items: asArray(anomalyDetection.items),
-      summary_counts: asObject(anomalyDetection.summary_counts),
-      rule_counts: asArray(anomalyDetection.rule_counts),
-      method_note: anomalyDetection.method_note || '',
-    },
   }
 }
 

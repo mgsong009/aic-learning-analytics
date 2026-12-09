@@ -10,8 +10,9 @@ import {
 import AppLayout from '@/components/layout/AppLayout.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
-import RadarChart from '@/components/charts/RadarChart.vue'
+import ChartCanvas from '@/components/charts/ChartCanvas.vue'
 import { useJobPoller } from '@/composables/useJobPoller'
+import { studentGrade } from '@/utils/score'
 
 const route = useRoute()
 const router = useRouter()
@@ -71,22 +72,7 @@ const promptCount = computed(() => {
   return Math.max(1, text.split(/\n+|[?？]/).filter((part) => part.trim()).length)
 })
 const aicScore = computed(() => resultMetrics.value?.aic ?? null)
-const scoreLabel = computed(() => {
-  const score = Number(aicScore.value)
-  if (!Number.isFinite(score)) return 'Pending'
-  if (score >= 85) return 'Excellent'
-  if (score >= 70) return 'Good'
-  if (score >= 55) return 'Average'
-  return 'Needs Work'
-})
-const scoreClass = computed(() => {
-  const score = Number(aicScore.value)
-  if (!Number.isFinite(score)) return 'status-pending'
-  if (score >= 85) return 'status-excellent'
-  if (score >= 70) return 'status-good'
-  if (score >= 55) return 'status-average'
-  return 'status-risk'
-})
+const grade = computed(() => studentGrade(aicScore.value))
 const aiStructurePct = computed(() => Math.max(25, 100 - revisionPct.value))
 const revisionPct = computed(() => {
   const distance = Number(resultMetrics.value?.ui_distance)
@@ -416,8 +402,8 @@ function buildRevisionText() {
         <div class="hero-score">
           <div class="score-label">AIC Score</div>
           <div class="score-big">{{ aicScore ?? '-' }}</div>
-          <span class="status-badge" :class="scoreClass">
-            {{ scoreLabel }}
+          <span class="status-badge" :class="grade.className">
+            {{ grade.label }}
           </span>
         </div>
       </section>
@@ -493,7 +479,7 @@ function buildRevisionText() {
           </div>
           <div class="card-body">
             <div class="radar-wrap">
-              <RadarChart :config="radarConfig" />
+              <ChartCanvas :config="radarConfig" />
             </div>
             <div class="pi-mini-grid">
               <div class="pi-mini">

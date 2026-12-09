@@ -5,6 +5,7 @@ import { getStudentAssignments, getStudentFeedback } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import { formatScore, toScore } from '@/utils/score'
 
 const route = useRoute()
 const router = useRouter()
@@ -94,7 +95,7 @@ const metricMeta = {
 
 const metricGuides = computed(() => ['pi', 'ui', 'oi'].map((key) => {
   const meta = metricMeta[key]
-  const score = metricScore(selectedAssignment.value?.[key])
+  const score = toScore(selectedAssignment.value?.[key])
   return {
     ...meta,
     score,
@@ -131,7 +132,7 @@ const nextPlanItems = computed(() => {
 })
 
 const targetScore = computed(() => {
-  const current = metricScore(selectedAssignment.value?.aic)
+  const current = toScore(selectedAssignment.value?.aic)
   if (current == null) return 75
   return Math.min(100, Math.max(75, current + 5))
 })
@@ -176,16 +177,6 @@ async function loadFeedback() {
   } finally {
     feedbackLoading.value = false
   }
-}
-
-function metricScore(value) {
-  const next = Number(value)
-  return Number.isFinite(next) ? next : null
-}
-
-function formatScore(value, fallback = '-') {
-  const next = metricScore(value)
-  return next == null ? fallback : Number.isInteger(next) ? next : next.toFixed(1)
 }
 
 function assignmentLabel(assignment) {
@@ -395,7 +386,7 @@ function togglePlanItem(index) {
                   목표: AIC {{ targetScore }}점 이상 달성 (현재 {{ formatScore(selectedAssignment.aic) }}점)
                 </div>
                 <div class="target-track">
-                  <div class="target-fill" :style="{ width: `${metricScore(selectedAssignment.aic) || 0}%` }" />
+                  <div class="target-fill" :style="{ width: `${toScore(selectedAssignment.aic) || 0}%` }" />
                 </div>
               </div>
             </div>

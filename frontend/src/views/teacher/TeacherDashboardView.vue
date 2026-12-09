@@ -4,9 +4,9 @@ import { useRouter } from 'vue-router'
 import { useTeacherStore } from '@/stores/teacher'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
-import LineChart from '@/components/charts/LineChart.vue'
-import BarChart from '@/components/charts/BarChart.vue'
-import { referenceActivities, referenceDashboard, scoreColor } from './teacherReferenceData'
+import ChartCanvas from '@/components/charts/ChartCanvas.vue'
+import { referenceActivities, referenceDashboard } from './teacherReferenceData'
+import { scoreColor } from '@/utils/score'
 
 const router = useRouter()
 const teacherStore = useTeacherStore()
@@ -154,7 +154,7 @@ const metricItems = computed(() => [
       <div class="dashboard-grid top-grid">
         <section class="card chart-panel">
           <div class="card-header"><div><div class="card-title">AIC 점수 분포</div><div class="card-subtitle">반 전체 히스토그램</div></div></div>
-          <div class="card-body chart-body"><BarChart :config="distributionConfig" /></div>
+          <div class="card-body chart-body"><ChartCanvas :config="distributionConfig" /></div>
         </section>
 
         <section class="card">
@@ -184,7 +184,7 @@ const metricItems = computed(() => [
             <div><div class="card-title">반 전체 AIC 추이</div><div class="card-subtitle">과제별 평균 AIC 변화</div></div>
             <button class="link-button" type="button" @click="router.push('/teacher/analytics/assignment')">과제 분석 →</button>
           </div>
-          <div class="card-body chart-body"><LineChart :config="trendConfig" /></div>
+          <div class="card-body chart-body"><ChartCanvas :config="trendConfig" /></div>
         </section>
 
         <section class="card">
@@ -239,7 +239,6 @@ const metricItems = computed(() => [
 
 <style scoped>
 .teacher-page { display: grid; gap: var(--space-6); }
-.fallback-note { padding: var(--space-3) var(--space-4); background: var(--color-ui-pale); border: 1px solid rgba(249, 115, 22, 0.2); border-radius: var(--radius-lg); color: var(--text-secondary); font-size: var(--text-sm); }
 .class-summary { background: linear-gradient(135deg, #1a2438, #2d3748); border-radius: var(--radius-xl); padding: 24px 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; color: white; overflow: hidden; position: relative; }
 .class-summary::before { content: ''; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; background: rgba(249, 115, 22, 0.08); border-radius: 50%; }
 .cs-label { font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.45); text-transform: uppercase; letter-spacing: 0.8px; }

@@ -1,25 +1,13 @@
 <script setup>
-const props = defineProps({ score: { type: Number, default: null } })
+import { scoreTone } from '@/utils/score'
 
-function statusClass(score) {
-  if (score === null || score === undefined) return 'status-pending'
-  if (score >= 80) return 'status-excellent'
-  if (score >= 65) return 'status-good'
-  if (score >= 50) return 'status-average'
-  return 'status-risk'
-}
+defineProps({ score: { type: Number, default: null } })
 
-function statusText(score) {
-  if (score === null || score === undefined) return '대기'
-  if (score >= 80) return 'Excellent'
-  if (score >= 65) return 'Good'
-  if (score >= 50) return 'Average'
-  return 'Risk'
-}
+const labels = { pending: '대기', excellent: 'Excellent', good: 'Good', average: 'Average', risk: 'Risk' }
 </script>
 
 <template>
-  <span class="status-badge" :class="statusClass(score)">
-    {{ statusText(score) }}
+  <span class="status-badge" :class="`status-${scoreTone(score)}`">
+    {{ labels[scoreTone(score)] }}
   </span>
 </template>

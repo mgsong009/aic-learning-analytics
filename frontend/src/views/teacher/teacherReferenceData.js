@@ -84,22 +84,3 @@ export const referenceStudentDetail = {
     { assignment: 'Assignment #3', date: '2025.02.21', body: '이번 과제는 AI 초안을 거의 수정 없이 제출한 것 같습니다. 다음에는 자신의 목소리를 더 담아보세요.' },
   ],
 }
-
-export function scoreTone(score) {
-  if (score == null) return 'pending'
-  if (score >= 80) return 'excellent'
-  if (score >= 65) return 'good'
-  if (score >= 50) return 'average'
-  return 'risk'
-}
-
-export function scoreColor(score) {
-  const tone = scoreTone(score)
-  return {
-    excellent: 'var(--color-oi)',
-    good: 'var(--color-pi)',
-    average: 'var(--color-ui)',
-    risk: 'var(--color-danger)',
-    pending: 'var(--text-muted)',
-  }[tone]
-}

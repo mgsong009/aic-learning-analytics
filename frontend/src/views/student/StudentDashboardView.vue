@@ -6,8 +6,8 @@ import AppLayout from '@/components/layout/AppLayout.vue'
 import DonutChart from '@/components/common/DonutChart.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
-import LineChart from '@/components/charts/LineChart.vue'
-import BarChart from '@/components/charts/BarChart.vue'
+import ChartCanvas from '@/components/charts/ChartCanvas.vue'
+import { studentGrade } from '@/utils/score'
 
 const router = useRouter()
 const dashboard = ref(null)
@@ -46,22 +46,7 @@ const latestAssignment = computed(() => recentAssignments.value[0] || null)
 const studentName = computed(() => student.value.name || '학생')
 const classCode = computed(() => student.value.class_code || '소속 반')
 const aicScore = computed(() => latestMetrics.value.aic ?? null)
-const statusText = computed(() => {
-  const score = Number(aicScore.value)
-  if (!Number.isFinite(score)) return 'Pending'
-  if (score >= 85) return 'Excellent'
-  if (score >= 70) return 'Good'
-  if (score >= 55) return 'Average'
-  return 'Needs Work'
-})
-const statusClass = computed(() => {
-  const score = Number(aicScore.value)
-  if (!Number.isFinite(score)) return 'status-pending'
-  if (score >= 85) return 'status-excellent'
-  if (score >= 70) return 'status-good'
-  if (score >= 55) return 'status-average'
-  return 'status-risk'
-})
+const grade = computed(() => studentGrade(aicScore.value))
 const rankPercent = computed(() => {
   if (!dashboard.value?.rank || !dashboard.value?.total_students) return null
   return Math.max(1, Math.round((dashboard.value.rank / dashboard.value.total_students) * 100))
@@ -248,7 +233,7 @@ const barConfig = computed(() => {
               <div class="card-title">AIC Score</div>
               <div class="card-subtitle">최근 과제 기준</div>
             </div>
-            <span class="status-badge" :class="statusClass">{{ statusText }}</span>
+            <span class="status-badge" :class="grade.className">{{ grade.label }}</span>
           </div>
           <div class="card-body score-card-body">
             <DonutChart
@@ -334,7 +319,7 @@ const barConfig = computed(() => {
             <RouterLink class="card-link" to="/student/growth">전체 보기 →</RouterLink>
           </div>
           <div class="card-body chart-body">
-            <LineChart :config="lineConfig" />
+            <ChartCanvas :config="lineConfig" />
           </div>
         </div>
         <div v-else class="card card-body chart-card empty-state compact">성장 추이 데이터가 없습니다.</div>
@@ -377,7 +362,7 @@ const barConfig = computed(() => {
             </div>
           </div>
           <div class="card-body chart-body">
-            <BarChart :config="barConfig" />
+            <ChartCanvas :config="barConfig" />
           </div>
         </div>
         <div v-else class="card card-body chart-card empty-state compact">세부 지표 추이 데이터가 없습니다.</div>

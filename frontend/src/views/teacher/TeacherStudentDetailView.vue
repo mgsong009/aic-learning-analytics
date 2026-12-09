@@ -4,9 +4,10 @@ import { useRoute, useRouter } from 'vue-router'
 import { getTeacherStudentDetail, saveTeacherFeedback } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import DonutChart from '@/components/common/DonutChart.vue'
-import LineChart from '@/components/charts/LineChart.vue'
+import ChartCanvas from '@/components/charts/ChartCanvas.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
-import { referenceStudentDetail, scoreColor, scoreTone } from './teacherReferenceData'
+import { referenceStudentDetail } from './teacherReferenceData'
+import { scoreColor, scoreTone } from '@/utils/score'
 
 const route = useRoute()
 const router = useRouter()
@@ -180,7 +181,7 @@ const weaknessCards = computed(() => [
       <div class="grid-2">
         <section class="card">
           <div class="card-header"><div><div class="card-title">성장 추이</div><div class="card-subtitle">전체 과제 기준</div></div></div>
-          <div class="card-body chart-body"><LineChart :config="trendConfig" /></div>
+          <div class="card-body chart-body"><ChartCanvas :config="trendConfig" /></div>
         </section>
 
         <section class="card">
@@ -232,7 +233,6 @@ const weaknessCards = computed(() => [
 
 <style scoped>
 .detail-page { display: grid; gap: var(--space-4); min-width: 0; }
-.fallback-note { padding: var(--space-3) var(--space-4); background: var(--color-ui-pale); border: 1px solid rgba(249, 115, 22, 0.2); border-radius: var(--radius-lg); color: var(--text-secondary); font-size: var(--text-sm); }
 .student-profile-card { background: white; border: 1px solid var(--border-light); border-radius: var(--radius-xl); padding: 24px 28px; display: flex; align-items: center; gap: 20px; box-shadow: var(--shadow-sm); min-width: 0; }
 .sp-avatar { width: 64px; height: 64px; border-radius: 999px; display: grid; place-items: center; font-size: 24px; font-weight: 800; color: white; background: linear-gradient(135deg, #3B82F6, #10B981); flex-shrink: 0; }
 .sp-info { flex: 1; min-width: 0; }

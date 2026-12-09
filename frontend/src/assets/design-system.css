@@ -929,6 +929,16 @@ input, textarea, select {
 .alert-warning { background: var(--color-ui-pale);    border-left: 3px solid var(--color-ui); }
 .alert-danger  { background: #FEF2F2; border-left: 3px solid var(--color-danger); }
 
+/* Notice shown when a screen falls back to reference data */
+.fallback-note {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-ui-pale);
+  border: 1px solid rgba(249, 115, 22, 0.2);
+  border-radius: var(--radius-lg);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
 /* ============================================================
    Utility classes
    ============================================================ */

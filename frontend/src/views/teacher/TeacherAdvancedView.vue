@@ -2,8 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { getTeacherAdvancedAnalytics } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
-import BarChart from '@/components/charts/BarChart.vue'
-import ScatterChart from '@/components/charts/ScatterChart.vue'
+import ChartCanvas from '@/components/charts/ChartCanvas.vue'
 
 const loading = ref(true)
 const error = ref('')
@@ -168,7 +167,7 @@ const effortCorrelationLabel = computed(() => {
         <section class="card">
           <div class="card-header"><div><div class="card-title">학생 군집 분석 (PCA Scatter)</div><div class="card-subtitle">PI/UI/OI/AIC 기반 2D 축소 - 4개 군집 탐지</div></div></div>
           <div class="card-body">
-            <div class="chart-box tall"><ScatterChart :config="clusterConfig" /></div>
+            <div class="chart-box tall"><ChartCanvas :config="clusterConfig" /></div>
             <div class="cluster-legend">
               <div v-for="cluster in clusters" :key="cluster.label" class="cl-item">
                 <span class="cl-dot" :style="{ background: cluster.color }"></span>{{ cluster.label }} ({{ cluster.count }}명)
@@ -213,7 +212,7 @@ const effortCorrelationLabel = computed(() => {
         <section class="card">
           <div class="card-header"><div><div class="card-title">Effort vs AIC Score</div><div class="card-subtitle">X: 수정 강도, Y: AIC - 노력-성과 상관관계</div></div></div>
           <div class="card-body">
-            <div class="chart-box tall"><ScatterChart :config="effortConfig" /></div>
+            <div class="chart-box tall"><ChartCanvas :config="effortConfig" /></div>
             <div class="correlation-note"><strong>r = {{ effortCorrelationLabel }}</strong> - 실제 제출 metric 기반 수정 강도와 AIC 점수의 상관관계</div>
           </div>
         </section>
@@ -222,12 +221,12 @@ const effortCorrelationLabel = computed(() => {
       <div class="grid-2 section-gap">
         <section class="card">
           <div class="card-header"><div><div class="card-title">TopicScore vs OI</div><div class="card-subtitle">주제 적합성과 독창성의 관계</div></div></div>
-          <div class="card-body"><div class="chart-box"><ScatterChart :config="topicOiConfig" /></div></div>
+          <div class="card-body"><div class="chart-box"><ChartCanvas :config="topicOiConfig" /></div></div>
         </section>
         <section class="card">
           <div class="card-header"><div><div class="card-title">Draft Similarity Matrix</div><div class="card-subtitle">초안 vs 최종본 유사도 (낮을수록 개입 많음)</div></div></div>
           <div class="card-body">
-            <div class="chart-box"><BarChart :config="similarityConfig" /></div>
+            <div class="chart-box"><ChartCanvas :config="similarityConfig" /></div>
             <div class="similarity-legend"><span class="low">■</span> 낮은 유사도 = 높은 개입 <span class="high">■</span> 높은 유사도 = 낮은 개입</div>
           </div>
         </section>

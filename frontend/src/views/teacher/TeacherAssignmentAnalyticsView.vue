@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getTeacherAssignmentAnalytics } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
-import BarChart from '@/components/charts/BarChart.vue'
+import ChartCanvas from '@/components/charts/ChartCanvas.vue'
 import { referenceAssignments } from './teacherReferenceData'
 
 const route = useRoute()
@@ -157,22 +157,22 @@ function difficultyClass(value) {
       <div class="grid-2 section-gap">
         <section class="card">
           <div class="card-header"><div><div class="card-title">과제별 평균 AIC</div><div class="card-subtitle">A1~A5 비교</div></div></div>
-          <div class="card-body"><div class="chart-box"><BarChart :config="avgAicConfig" /></div></div>
+          <div class="card-body"><div class="chart-box"><ChartCanvas :config="avgAicConfig" /></div></div>
         </section>
         <section class="card">
           <div class="card-header"><div><div class="card-title">과제별 분포 (Box Plot)</div><div class="card-subtitle">최솟값, 25th, 중앙값, 75th, 최댓값</div></div></div>
-          <div class="card-body"><div class="chart-box"><BarChart :config="boxConfig" /></div></div>
+          <div class="card-body"><div class="chart-box"><ChartCanvas :config="boxConfig" /></div></div>
         </section>
       </div>
 
       <div class="grid-2 section-gap">
         <section class="card">
           <div class="card-header"><div><div class="card-title">과제별 PI / UI / OI 평균</div></div></div>
-          <div class="card-body"><div class="chart-box"><BarChart :config="metricsConfig" /></div></div>
+          <div class="card-body"><div class="chart-box"><ChartCanvas :config="metricsConfig" /></div></div>
         </section>
         <section class="card">
           <div class="card-header"><div><div class="card-title">과제별 편차</div><div class="card-subtitle">표준편차 시각화</div></div></div>
-          <div class="card-body"><div class="chart-box"><BarChart :config="deviationConfig" /></div></div>
+          <div class="card-body"><div class="chart-box"><ChartCanvas :config="deviationConfig" /></div></div>
         </section>
       </div>
 

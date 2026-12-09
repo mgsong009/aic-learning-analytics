@@ -1,6 +1,6 @@
 <script setup>
 import { computed } from 'vue'
-import BarChart from '@/components/charts/BarChart.vue'
+import ChartCanvas from '@/components/charts/ChartCanvas.vue'
 
 const props = defineProps({
   steps: { type: Array, required: true },
@@ -56,7 +56,7 @@ const chartConfig = computed(() => ({
   <div class="chart-card">
     <div class="card-title">Runtime Breakdown</div>
     <div class="chart-wrap">
-      <BarChart :config="chartConfig" />
+      <ChartCanvas :config="chartConfig" />
     </div>
     <div class="insight">
       <span class="insight-icon">💡</span>

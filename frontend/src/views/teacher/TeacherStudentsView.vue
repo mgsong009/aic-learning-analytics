@@ -4,7 +4,8 @@ import { useRouter } from 'vue-router'
 import { getTeacherStudents } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
-import { referenceStudents, scoreColor } from './teacherReferenceData'
+import { referenceStudents } from './teacherReferenceData'
+import { scoreColor, scoreTone } from '@/utils/score'
 
 const router = useRouter()
 const loading = ref(true)
@@ -24,7 +25,7 @@ const fallbackRows = computed(() => {
     next = next.filter((student) => student.name.includes(query) || student.user_id_str.toLowerCase().includes(query))
   }
   if (filters.value.status) {
-    next = next.filter((student) => statusKey(student.aic) === filters.value.status)
+    next = next.filter((student) => scoreTone(student.aic) === filters.value.status)
   }
   if (filters.value.chip === 'ai') next = next.filter((student) => student.ui < 60 || student.pi < 60)
   if (filters.value.chip === 'pi') next = next.filter((student) => student.pi < 60)
@@ -67,14 +68,6 @@ async function fetchStudents() {
   } finally {
     loading.value = false
   }
-}
-
-function statusKey(score) {
-  if (score == null) return 'pending'
-  if (score >= 80) return 'excellent'
-  if (score >= 65) return 'good'
-  if (score >= 50) return 'average'
-  return 'risk'
 }
 
 async function applyFilters() {
@@ -185,7 +178,6 @@ function goStudent(student) {
 
 <style scoped>
 .students-page { display: grid; gap: var(--space-4); }
-.fallback-note { padding: var(--space-3) var(--space-4); background: var(--color-ui-pale); border: 1px solid rgba(249, 115, 22, 0.2); border-radius: var(--radius-lg); color: var(--text-secondary); font-size: var(--text-sm); }
 .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
 .summary-card { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 14px; text-align: center; }
 .summary-card strong { display: block; font-size: 20px; color: var(--color-aic); }

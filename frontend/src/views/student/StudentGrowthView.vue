@@ -3,8 +3,8 @@ import { computed, ref, onMounted } from 'vue'
 import { getStudentGrowth } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
-import LineChart from '@/components/charts/LineChart.vue'
-import RadarChart from '@/components/charts/RadarChart.vue'
+import ChartCanvas from '@/components/charts/ChartCanvas.vue'
+import { formatScore, toScore } from '@/utils/score'
 
 const loading = ref(true)
 const error = ref('')
@@ -40,15 +40,6 @@ async function loadGrowth() {
   }
 }
 
-function score(value) {
-  return Number.isFinite(Number(value)) ? Number(value) : null
-}
-
-function formatScore(value, fallback = '-') {
-  const next = score(value)
-  return next == null ? fallback : Number.isInteger(next) ? next : next.toFixed(1)
-}
-
 function formatDelta(value) {
   if (value == null) return '변화 없음'
   const rounded = Number.isInteger(value) ? value : value.toFixed(1)
@@ -78,8 +69,8 @@ const previous = computed(() => filteredAssignments.value.length > 1 ? filteredA
 const latestDelta = computed(() => {
   if (!latest.value || !previous.value) return {}
   return metricKeys.reduce((acc, metric) => {
-    const next = score(latest.value?.[metric.key])
-    const prev = score(previous.value?.[metric.key])
+    const next = toScore(latest.value?.[metric.key])
+    const prev = toScore(previous.value?.[metric.key])
     acc[metric.key] = next != null && prev != null ? next - prev : null
     return acc
   }, {})
@@ -88,8 +79,8 @@ const latestDelta = computed(() => {
 const totalGrowth = computed(() => {
   if (!latest.value || !first.value) return {}
   return metricKeys.reduce((acc, metric) => {
-    const next = score(latest.value?.[metric.key])
-    const start = score(first.value?.[metric.key])
+    const next = toScore(latest.value?.[metric.key])
+    const start = toScore(first.value?.[metric.key])
     acc[metric.key] = next != null && start != null ? next - start : null
     return acc
   }, {})
@@ -114,7 +105,7 @@ const strongestGrowth = computed(() => {
 const weakestLatest = computed(() => {
   const candidates = metricKeys
     .filter((metric) => metric.key !== 'aic')
-    .map((metric) => ({ ...metric, value: score(latest.value?.[metric.key]) }))
+    .map((metric) => ({ ...metric, value: toScore(latest.value?.[metric.key]) }))
     .filter((metric) => metric.value != null)
     .sort((a, b) => a.value - b.value)
   return candidates[0] || null
@@ -122,8 +113,8 @@ const weakestLatest = computed(() => {
 
 const latestClassAvg = computed(() => filteredClassTrend.value.at(-1) || null)
 const classGap = computed(() => {
-  const mine = score(latest.value?.aic)
-  const average = score(latestClassAvg.value?.aic)
+  const mine = toScore(latest.value?.aic)
+  const average = toScore(latestClassAvg.value?.aic)
   return mine != null && average != null ? mine - average : null
 })
 
@@ -148,7 +139,7 @@ const aicCompareConfig = computed(() => {
       datasets: [
         {
           label: '내 AIC',
-          data: filteredAssignments.value.map((a) => score(a.aic)),
+          data: filteredAssignments.value.map((a) => toScore(a.aic)),
           borderColor: '#1E3A5F',
           backgroundColor: 'rgba(30,58,95,0.08)',
           borderWidth: 2.5,
@@ -159,7 +150,7 @@ const aicCompareConfig = computed(() => {
         },
         {
           label: '반 평균',
-          data: filteredClassTrend.value.map((a) => score(a.aic)),
+          data: filteredClassTrend.value.map((a) => toScore(a.aic)),
           borderColor: '#D1D5DB',
           borderDash: [5, 5],
           borderWidth: 1.5,
@@ -186,7 +177,7 @@ const metricTrendConfig = computed(() => {
       labels: filteredAssignments.value.map((a) => a.label),
       datasets: metricKeys.filter((metric) => metric.key !== 'aic').map((metric) => ({
         label: metric.label,
-        data: filteredAssignments.value.map((a) => score(a[metric.key])),
+        data: filteredAssignments.value.map((a) => toScore(a[metric.key])),
         borderColor: metric.color,
         backgroundColor: metric.color,
         borderWidth: 2,
@@ -214,7 +205,7 @@ const stackedAreaConfig = computed(() => {
       labels: filteredAssignments.value.map((a) => a.label),
       datasets: metricKeys.filter((metric) => metric.key !== 'aic').map((metric) => ({
         label: metric.label,
-        data: filteredAssignments.value.map((a) => score(a[metric.key])),
+        data: filteredAssignments.value.map((a) => toScore(a[metric.key])),
         backgroundColor: `${metric.color}33`,
         borderColor: metric.color,
         borderWidth: 1.5,
@@ -254,7 +245,7 @@ const radarConfig = computed(() => {
 
 const contributionBars = computed(() => metricKeys.filter((metric) => metric.key !== 'aic').map((metric) => ({
   ...metric,
-  value: score(latest.value?.[metric.key]) || 0,
+  value: toScore(latest.value?.[metric.key]) || 0,
   delta: latestDelta.value[metric.key],
 })))
 
@@ -368,7 +359,7 @@ function exportCsv() {
           </div>
         </div>
         <div class="card-body chart-shell tall">
-          <LineChart v-if="aicCompareConfig" :config="aicCompareConfig" />
+          <ChartCanvas v-if="aicCompareConfig" :config="aicCompareConfig" />
         </div>
       </section>
 
@@ -381,7 +372,7 @@ function exportCsv() {
             </div>
           </div>
           <div class="card-body chart-shell">
-            <LineChart v-if="metricTrendConfig" :config="metricTrendConfig" />
+            <ChartCanvas v-if="metricTrendConfig" :config="metricTrendConfig" />
           </div>
         </article>
 
@@ -431,7 +422,7 @@ function exportCsv() {
             </div>
           </div>
           <div class="card-body chart-shell">
-            <LineChart v-if="stackedAreaConfig" :config="stackedAreaConfig" />
+            <ChartCanvas v-if="stackedAreaConfig" :config="stackedAreaConfig" />
           </div>
         </article>
 
@@ -443,7 +434,7 @@ function exportCsv() {
             </div>
           </div>
           <div class="card-body chart-shell">
-            <RadarChart v-if="radarConfig" :config="radarConfig" />
+            <ChartCanvas v-if="radarConfig" :config="radarConfig" />
           </div>
         </article>
       </section>
