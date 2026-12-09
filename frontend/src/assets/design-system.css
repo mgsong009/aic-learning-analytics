@@ -736,12 +736,6 @@ input, textarea, select {
   border-radius: var(--radius-sm);
 }
 
-.btn-lg {
-  padding: var(--space-3) var(--space-8);
-  font-size: var(--font-size-md);
-  border-radius: var(--radius-lg);
-}
-
 /* ============================================================
    Tables
    ============================================================ */
@@ -849,11 +843,6 @@ input, textarea, select {
 /* ============================================================
    Charts Container
    ============================================================ */
-.chart-container {
-  position: relative;
-  min-width: 0;
-}
-
 .chart-card {
   min-height: 260px;
 }
@@ -872,38 +861,6 @@ input, textarea, select {
   line-height: 1.25;
 }
 
-.muted-row {
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm);
-}
-
-.interactive-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: background var(--transition-fast), border-color var(--transition-fast);
-}
-
-.interactive-row + .interactive-row {
-  margin-top: var(--space-2);
-}
-
-.interactive-row:hover {
-  background: var(--color-gray-50);
-  border-color: var(--border-default);
-}
-
-.row-right {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -915,63 +872,7 @@ input, textarea, select {
    Grid Layouts
    ============================================================ */
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
-.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-4); }
-.grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: var(--space-4); }
-.grid-3-1 { display: grid; grid-template-columns: 3fr 1fr; gap: var(--space-4); }
 .grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: var(--space-4); }
-.grid-1-2 { display: grid; grid-template-columns: 1fr 2fr; gap: var(--space-4); }
-
-/* ============================================================
-   Form Elements
-   ============================================================ */
-.form-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.form-label {
-  font-size: var(--font-size-xs);
-  font-weight: 600;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-
-.form-control {
-  width: 100%;
-  min-width: 0;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-sm);
-  color: var(--text-primary);
-  background: var(--bg-surface);
-  transition: border-color var(--transition-fast);
-  outline: none;
-}
-
-.form-control:focus {
-  border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px rgba(59,130,246,0.1);
-}
-
-.search-input-wrapper {
-  position: relative;
-}
-
-.search-input-wrapper .search-icon {
-  position: absolute;
-  left: var(--space-3);
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
-.search-input-wrapper input {
-  padding-left: var(--space-8);
-}
 
 /* ============================================================
    Tabs
@@ -1011,10 +912,6 @@ input, textarea, select {
   gap: var(--space-4);
 }
 
-.donut-label-center {
-  pointer-events: none;
-}
-
 /* ============================================================
    Feedback / Alert Boxes
    ============================================================ */
@@ -1036,46 +933,20 @@ input, textarea, select {
    Utility classes
    ============================================================ */
 .flex         { display: flex; }
-.flex-col     { flex-direction: column; }
-.items-center { align-items: center; }
-.items-start  { align-items: flex-start; }
-.justify-between { justify-content: space-between; }
 .justify-center  { justify-content: center; }
-.gap-2 { gap: var(--space-2); }
-.gap-3 { gap: var(--space-3); }
-.gap-4 { gap: var(--space-4); }
-.gap-6 { gap: var(--space-6); }
-.flex-1 { flex: 1; }
-.w-full { width: 100%; }
-.mt-2 { margin-top: var(--space-2); }
 .mt-4 { margin-top: var(--space-4); }
-.mt-6 { margin-top: var(--space-6); }
-.mb-2 { margin-bottom: var(--space-2); }
 .mb-4 { margin-bottom: var(--space-4); }
 .mb-6 { margin-bottom: var(--space-6); }
 .text-sm  { font-size: var(--font-size-sm); }
 .text-xs  { font-size: var(--font-size-xs); }
-.text-lg  { font-size: var(--font-size-lg); }
-.text-xl  { font-size: var(--font-size-xl); }
-.text-2xl { font-size: var(--font-size-2xl); }
-.text-3xl { font-size: var(--font-size-3xl); }
-.font-bold   { font-weight: 700; }
-.font-semibold { font-weight: 600; }
-.font-medium { font-weight: 500; }
 .text-muted  { color: var(--text-muted); }
 .text-secondary { color: var(--text-secondary); }
-.text-primary-color { color: var(--text-primary); }
-.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ============================================================
    Responsive
    ============================================================ */
 @media (max-width: 1024px) {
-  .grid-4 { grid-template-columns: 1fr 1fr; }
-  .grid-3 { grid-template-columns: 1fr 1fr; }
-  .grid-3-1 { grid-template-columns: 1fr; }
   .grid-2-1 { grid-template-columns: 1fr; }
-  .grid-1-2 { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 768px) {
@@ -1092,14 +963,12 @@ input, textarea, select {
     gap: var(--space-2);
   }
   .grid-2 { grid-template-columns: 1fr; }
-  .grid-4 { grid-template-columns: 1fr 1fr; }
   .page-content { padding: var(--space-4); }
   .kpi-grid { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 480px) {
   .kpi-grid { grid-template-columns: 1fr; }
-  .grid-4   { grid-template-columns: 1fr; }
 }
 
 /* ============================================================

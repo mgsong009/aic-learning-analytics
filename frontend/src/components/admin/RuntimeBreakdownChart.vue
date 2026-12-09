@@ -7,10 +7,6 @@ const props = defineProps({
 })
 
 const total = computed(() => props.steps.reduce((s, st) => s + st.seconds, 0))
-const maxPct = computed(() => {
-  const max = Math.max(...props.steps.map(s => s.seconds))
-  return ((max / total.value) * 100).toFixed(1)
-})
 const dominantStep = computed(() => {
   return props.steps.reduce((a, b) => (a.seconds > b.seconds ? a : b))
 })

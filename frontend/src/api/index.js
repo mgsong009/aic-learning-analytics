@@ -16,7 +16,7 @@ function asNumber(value, fallback = 0) {
   return Number.isFinite(next) ? next : fallback
 }
 
-export function normalizeStudentDashboard(data = {}) {
+function normalizeStudentDashboard(data = {}) {
   return {
     student: asObject(data.student),
     latest_metrics: asObject(data.latest_metrics),
@@ -30,14 +30,14 @@ export function normalizeStudentDashboard(data = {}) {
   }
 }
 
-export function normalizeStudentGrowth(data = {}) {
+function normalizeStudentGrowth(data = {}) {
   return {
     assignments: asArray(data.assignments),
     class_avg_trend: asArray(data.class_avg_trend),
   }
 }
 
-export function normalizeTeacherAssignmentAnalytics(data = {}, assignmentId) {
+function normalizeTeacherAssignmentAnalytics(data = {}, assignmentId) {
   return {
     ...data,
     assignment: asObject(data.assignment).id
@@ -51,7 +51,7 @@ export function normalizeTeacherAssignmentAnalytics(data = {}, assignmentId) {
   }
 }
 
-export function normalizeTeacherDashboard(data = {}) {
+function normalizeTeacherDashboard(data = {}) {
   return {
     ...data,
     cls: asObject(data.cls),
@@ -65,7 +65,7 @@ export function normalizeTeacherDashboard(data = {}) {
   }
 }
 
-export function normalizeTeacherStudentDetail(data = {}) {
+function normalizeTeacherStudentDetail(data = {}) {
   return {
     ...data,
     student: asObject(data.student),
@@ -77,7 +77,7 @@ export function normalizeTeacherStudentDetail(data = {}) {
   }
 }
 
-export function normalizeTeacherAdvancedAnalytics(data = {}) {
+function normalizeTeacherAdvancedAnalytics(data = {}) {
   const difficultyAdjusted = asObject(data.difficulty_adjusted_aic)
   const anomalyDetection = asObject(data.anomaly_detection)
 
@@ -106,7 +106,7 @@ export function normalizeTeacherAdvancedAnalytics(data = {}) {
   }
 }
 
-export function normalizeTeacherStatisticsValidation(data = {}) {
+function normalizeTeacherStatisticsValidation(data = {}) {
   const difficultyAdjusted = asObject(data.difficulty_adjusted_aic)
   const anomalyDetection = asObject(data.anomaly_detection)
 
@@ -132,7 +132,7 @@ export function normalizeTeacherStatisticsValidation(data = {}) {
   }
 }
 
-export function normalizeTeacherAssignmentList(data = {}) {
+function normalizeTeacherAssignmentList(data = {}) {
   return asArray(data.assignments).map((assignment) => ({
     id: assignment.id,
     title: assignment.title || `과제 ${assignment.id}`,
@@ -239,7 +239,6 @@ api.interceptors.request.use((cfg) => {
   return cfg
 })
 
-let refreshing = false
 let refreshPromise = null
 
 api.interceptors.response.use(
@@ -260,10 +259,8 @@ api.interceptors.response.use(
 
     try {
       if (!refreshPromise) {
-        refreshing = true
         const auth = useAuthStore()
         refreshPromise = auth.refresh().then(() => auth.accessToken).finally(() => {
-          refreshing = false
           refreshPromise = null
         })
       }
