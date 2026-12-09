@@ -2,6 +2,8 @@ import math
 from collections import Counter, defaultdict
 from typing import Any, Dict, List, Optional
 
+from app.services.common import mean as _mean, round_avg as _round
+
 DIFFICULTY_METHOD_NOTE = "Mean-shift adjusted AIC with assignment z-score and percentile rank."
 ANOMALY_METHOD_NOTE = "해석 주의 신호이며 조작을 단정하지 않습니다."
 
@@ -154,10 +156,6 @@ def _record_from_row(row) -> Dict[str, Any]:
     }
 
 
-def _mean(values: List[float]) -> float:
-    return sum(values) / len(values)
-
-
 def _sample_std(values: List[float]) -> Optional[float]:
     n = len(values)
     if n < 2:
@@ -165,12 +163,6 @@ def _sample_std(values: List[float]) -> Optional[float]:
     avg = _mean(values)
     variance = sum((value - avg) ** 2 for value in values) / (n - 1)
     return math.sqrt(variance)
-
-
-def _round(value: Optional[float], digits: int = 1) -> Optional[float]:
-    if value is None:
-        return None
-    return round(float(value), digits)
 
 
 def _clamp(value: float, minimum: float = 0, maximum: float = 100) -> float:

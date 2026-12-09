@@ -7,7 +7,7 @@ from app.models.db_models import User, Assignment, Submission, Metric, ClassEnro
 from app.schemas.teacher import FeedbackCreate, FeedbackCreated, TeacherAssignmentList
 from app.services import teacher_service as svc
 from app.services import teacher_analytics_stats as stats
-from app.services.common import round_avg
+from app.services.common import mean, round_avg
 from app.services.student_service import (
     get_feedback_for_assignment,
     get_student_submissions_with_metrics,
@@ -367,17 +367,17 @@ async def teacher_assignment_analytics(
     )
     rows = result.all()
 
-    def mean_of(attr: str) -> float:
-        # Average over submissions that have this score; missing (None) scores are
-        # excluded from both numerator and denominator, while 0 counts as a score.
-        values = [getattr(m, attr) for _, _, m in rows if getattr(m, attr) is not None]
-        return sum(values) / len(values) if values else 0
-
-    aic_scores = [m.aic_score for _, _, m in rows if m.aic_score is not None]
-    pi_avg = mean_of("pi_score")
-    ui_avg = mean_of("ui_score")
-    oi_avg = mean_of("oi_score")
-    aic_avg = mean_of("aic_score")
+    # Average over submissions that have each score; missing (None) scores are
+    # excluded from both numerator and denominator, while 0 counts as a score.
+    present = {
+        attr: [value for value in (getattr(m, attr) for _, _, m in rows) if value is not None]
+        for attr in ("pi_score", "ui_score", "oi_score", "aic_score")
+    }
+    pi_avg, ui_avg, oi_avg, aic_avg = (
+        mean(present[attr]) if present[attr] else 0
+        for attr in ("pi_score", "ui_score", "oi_score", "aic_score")
+    )
+    aic_scores = present["aic_score"]
 
     sorted_rows = sorted(rows, key=lambda x: x[2].aic_score or 0, reverse=True)
     top5 = [{"name": s.name, "aic": m.aic_score} for s, _, m in sorted_rows[:5]]
