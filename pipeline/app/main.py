@@ -13,7 +13,9 @@ async def warmup():
     try:
         await loop.run_in_executor(None, preload_model)
     except Exception as exc:
-        print(f"[pipeline] Model preload failed, continuing with fallback backend: {exc}", flush=True)
+        print(
+            f"[pipeline] Model preload failed, continuing with fallback backend: {exc}", flush=True
+        )
 
 
 @app.post("/analyze", response_model=AnalyzeResponse)

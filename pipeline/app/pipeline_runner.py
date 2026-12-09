@@ -20,9 +20,21 @@ _backend = None  # module-level singleton; loaded once at startup
 _backend_lock = Lock()
 
 DEFAULT_KEYWORDS = [
-    "however", "although", "because", "why", "how", "compare",
-    "contrast", "analyze", "evaluate", "critique", "moreover",
-    "therefore", "consequently", "alternatively", "nevertheless",
+    "however",
+    "although",
+    "because",
+    "why",
+    "how",
+    "compare",
+    "contrast",
+    "analyze",
+    "evaluate",
+    "critique",
+    "moreover",
+    "therefore",
+    "consequently",
+    "alternatively",
+    "nevertheless",
 ]
 
 
@@ -32,7 +44,9 @@ def preload_model():
         if _backend is not None:
             return
 
-        preferred_backend = EmbeddingBackend(prefer="sbert", sbert_model="paraphrase-multilingual-mpnet-base-v2")
+        preferred_backend = EmbeddingBackend(
+            prefer="sbert", sbert_model="paraphrase-multilingual-mpnet-base-v2"
+        )
         try:
             preferred_backend.fit(["warmup text for initialization"])
             _backend = preferred_backend
@@ -50,11 +64,13 @@ def run_analysis(payload: dict) -> dict:
         pipeline_steps = []
 
         def record_step(name: str, seconds: float, status: str = "success"):
-            pipeline_steps.append({
-                "name": name,
-                "status": status,
-                "seconds": round(seconds, 3),
-            })
+            pipeline_steps.append(
+                {
+                    "name": name,
+                    "status": status,
+                    "seconds": round(seconds, 3),
+                }
+            )
 
         if _backend is None:
             preload_model()
@@ -63,15 +79,19 @@ def run_analysis(payload: dict) -> dict:
         sub = payload["submission"]
         cfg = payload["config"]
 
-        df = pd.DataFrame([{
-            "sample_id": sub.get("sample_id", "x"),
-            "course": sub.get("course", "default"),
-            "student_id": sub.get("student_id", "x"),
-            "chatgpt_before": safe_text(sub["chatgpt_before"]),
-            "user": safe_text(sub["user"]),
-            "essay": safe_text(sub["essay"]),
-            "rating": np.nan,
-        }])
+        df = pd.DataFrame(
+            [
+                {
+                    "sample_id": sub.get("sample_id", "x"),
+                    "course": sub.get("course", "default"),
+                    "student_id": sub.get("student_id", "x"),
+                    "chatgpt_before": safe_text(sub["chatgpt_before"]),
+                    "user": safe_text(sub["user"]),
+                    "essay": safe_text(sub["essay"]),
+                    "rating": np.nan,
+                }
+            ]
+        )
         record_step("Data Load", perf_counter() - data_load_start)
 
         preprocess_start = perf_counter()
@@ -127,6 +147,7 @@ def run_analysis(payload: dict) -> dict:
         def _i(col):
             v = row.get(col)
             return int(v) if v is not None and not (isinstance(v, float) and np.isnan(v)) else 0
+
         record_step("Validation", perf_counter() - validation_start)
 
         return {
@@ -154,4 +175,6 @@ def run_analysis(payload: dict) -> dict:
         }
     except Exception as exc:
         backend_name = _backend.kind if _backend else "uninitialized"
-        raise RuntimeError(f"run_analysis failed (embedding_backend={backend_name}): {exc}") from exc
+        raise RuntimeError(
+            f"run_analysis failed (embedding_backend={backend_name}): {exc}"
+        ) from exc

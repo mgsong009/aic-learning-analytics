@@ -68,12 +68,10 @@ def collect_validation_report(
     warehouse: psycopg.Connection,
 ) -> ValidationReport:
     source_counts = {
-        source_table: _mysql_count(source, source_table)
-        for source_table, _ in SOURCE_RAW_TABLES
+        source_table: _mysql_count(source, source_table) for source_table, _ in SOURCE_RAW_TABLES
     }
     warehouse_counts = {
-        table_name: _pg_count(warehouse, table_name)
-        for table_name in WAREHOUSE_TABLES
+        table_name: _pg_count(warehouse, table_name) for table_name in WAREHOUSE_TABLES
     }
 
     failures: list[ValidationIssue] = []

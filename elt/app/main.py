@@ -382,7 +382,9 @@ def create_schema(warehouse: psycopg.Connection) -> None:
         execute(warehouse, statement)
 
 
-def load_raw(source: pymysql.connections.Connection, warehouse: psycopg.Connection) -> dict[str, int]:
+def load_raw(
+    source: pymysql.connections.Connection, warehouse: psycopg.Connection
+) -> dict[str, int]:
     extracts = {
         "raw_users": (
             """
@@ -920,7 +922,11 @@ def main() -> None:
             transform(warehouse)
 
             report = collect_validation_report(source, warehouse)
-            print(format_validation_report(report, raw_loaded_counts=raw_counts, title="ELT run summary"))
+            print(
+                format_validation_report(
+                    report, raw_loaded_counts=raw_counts, title="ELT run summary"
+                )
+            )
 
             if not report.passed:
                 error_message = "ELT validation failed."
