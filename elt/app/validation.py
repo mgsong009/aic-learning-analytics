@@ -16,11 +16,7 @@ SOURCE_RAW_TABLES = [
 ]
 
 WAREHOUSE_TABLES = [
-    "raw_users",
-    "raw_classes",
-    "raw_assignments",
-    "raw_submissions",
-    "raw_metrics",
+    *(raw_table for _, raw_table in SOURCE_RAW_TABLES),
     "stg_submission_metrics",
     "mart_student_assignment_metrics",
     "mart_assignment_summary",

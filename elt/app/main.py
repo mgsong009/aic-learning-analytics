@@ -11,17 +11,15 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pymysql.cursors import DictCursor
 
-from app.validation import ValidationReport
-from app.validation import collect_validation_report, format_validation_report
+from app.validation import (
+    SOURCE_RAW_TABLES,
+    ValidationReport,
+    collect_validation_report,
+    format_validation_report,
+)
 
 
-RAW_TABLES = [
-    "raw_users",
-    "raw_classes",
-    "raw_assignments",
-    "raw_submissions",
-    "raw_metrics",
-]
+RAW_TABLES = [raw_table for _, raw_table in SOURCE_RAW_TABLES]
 
 
 def required_env(name: str) -> str:
