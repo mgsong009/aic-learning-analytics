@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { getTeacherStudents } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import ExampleDataBadge from '@/components/common/ExampleDataBadge.vue'
 import { referenceStudents } from './teacherReferenceData'
 import { scoreColor, scoreTone } from '@/utils/score'
 
@@ -38,13 +39,15 @@ const displayTotal = computed(() => rows.value.length ? total.value : fallbackRo
 const totalPages = computed(() => Math.max(1, Math.ceil(displayTotal.value / perPage.value)))
 const pageStart = computed(() => displayTotal.value ? (page.value - 1) * perPage.value + 1 : 0)
 const pageEnd = computed(() => Math.min(page.value * perPage.value, displayTotal.value))
+// No rows from the API (error or empty result) -> the reference list is shown.
+const usingExample = computed(() => !rows.value.length)
 const summary = computed(() => {
-  const source = rows.value.length ? rows.value : referenceStudents
+  const source = usingExample.value ? referenceStudents : rows.value
   return {
-    total: source.length || 28,
-    strong: source.filter((student) => student.aic >= 65).length || 11,
-    average: source.filter((student) => student.aic >= 50 && student.aic < 65).length || 13,
-    risk: source.filter((student) => student.aic < 50).length || 4,
+    total: source.length,
+    strong: source.filter((student) => student.aic >= 65).length,
+    average: source.filter((student) => student.aic >= 50 && student.aic < 65).length,
+    risk: source.filter((student) => student.aic < 50).length,
   }
 })
 
@@ -92,7 +95,7 @@ function goStudent(student) {
 </script>
 
 <template>
-  <AppLayout title="Student List" subtitle="CS101 · Assignment #5 · 28명 중 25명 분석 완료">
+  <AppLayout title="Student List" subtitle="CS101 · Assignment #5 · 28명 중 25명 분석 완료" subtitle-example>
     <template #actions>
       <button class="btn btn-secondary btn-sm" type="button">CSV 내보내기</button>
       <button class="btn btn-primary btn-sm" type="button">+ 학생 추가</button>
@@ -100,6 +103,10 @@ function goStudent(student) {
 
     <div class="students-page animate-fade-in">
       <p v-if="error" class="fallback-note">{{ error }}</p>
+
+      <p v-if="usingExample && !loading" class="example-note">
+        <ExampleDataBadge /> 조회된 학생이 없어 예시 학생 목록과 요약을 표시합니다.
+      </p>
 
       <div class="summary-grid">
         <div class="summary-card"><strong>{{ summary.total }}</strong><span>전체</span></div>
@@ -177,6 +184,7 @@ function goStudent(student) {
 </template>
 
 <style scoped>
+.example-note { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--text-secondary); font-size: var(--font-size-sm); }
 .students-page { display: grid; gap: var(--space-4); }
 .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
 .summary-card { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 14px; text-align: center; }

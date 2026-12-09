@@ -2,11 +2,14 @@
 import { computed, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import AppSidebar from './AppSidebar.vue'
+import ExampleDataBadge from '@/components/common/ExampleDataBadge.vue'
 
 const props = defineProps({
   title: { type: String, default: '' },
   subtitle: { type: String, default: '' },
   showPageHeader: { type: Boolean, default: true },
+  // Set when the subtitle contains fixed demo text rather than API values.
+  subtitleExample: { type: Boolean, default: false },
 })
 
 const auth = useAuthStore()
@@ -91,7 +94,7 @@ async function handleLogout() {
         <header v-if="title && showPageHeader" class="page-header">
           <div>
             <h1 class="page-title">{{ title }}</h1>
-            <p v-if="subtitle" class="page-subtitle">{{ subtitle }}</p>
+            <p v-if="subtitle" class="page-subtitle">{{ subtitle }} <ExampleDataBadge v-if="subtitleExample" title="고정 문구입니다." /></p>
           </div>
         </header>
         <slot />

@@ -10,6 +10,7 @@ import {
 import AppLayout from '@/components/layout/AppLayout.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import ExampleDataBadge from '@/components/common/ExampleDataBadge.vue'
 import ChartCanvas from '@/components/charts/ChartCanvas.vue'
 import { useJobPoller } from '@/composables/useJobPoller'
 import { studentGrade } from '@/utils/score'
@@ -92,6 +93,16 @@ const newInfoPct = computed(() => {
   const oi = Number(resultMetrics.value?.oi)
   if (Number.isFinite(oi)) return clamp(Math.round(oi * 0.8), 20, 90)
   return 60
+})
+// The percentages above fall back to fixed example values (34 / 48 / 60) when the
+// metrics they are derived from are missing, e.g. before analysis finishes.
+const hasNumber = (value) => Number.isFinite(Number(value))
+const contribExample = computed(() => {
+  const m = resultMetrics.value || {}
+  const revision = !(hasNumber(m.ui_distance) && Number(m.ui_distance) > 0) && !hasNumber(m.ui)
+  const meaning = !hasNumber(m.ui)
+  const newInfo = !(hasNumber(m.ui_newinfo_ratio) && Number(m.ui_newinfo_ratio) > 0) && !hasNumber(m.oi)
+  return { revision, any: revision || meaning || newInfo }
 })
 const scoreItems = computed(() => metricInfo.map((item) => {
   const value = resultMetrics.value?.[item.key]
@@ -395,7 +406,7 @@ function buildRevisionText() {
             <span class="meta-item">제출일: {{ submittedDate }}</span>
             <span class="meta-item">마감일: {{ dueDate }}</span>
             <span class="meta-item">최종 글자 수: {{ essayLength }}</span>
-            <span class="meta-item">AI 초안 대비 변경률: {{ revisionPct }}%</span>
+            <span class="meta-item">AI 초안 대비 변경률: {{ revisionPct }}% <ExampleDataBadge v-if="contribExample.revision" /></span>
             <span class="meta-item">프롬프트 수: {{ promptCount }}회</span>
           </div>
         </div>
@@ -426,7 +437,7 @@ function buildRevisionText() {
         <div class="card chart-card">
           <div class="card-header">
             <div>
-              <div class="card-title">AI vs 학생 기여도</div>
+              <div class="card-title">AI vs 학생 기여도 <ExampleDataBadge v-if="contribExample.any" title="분석 지표가 없는 항목은 고정된 예시 비율입니다." /></div>
               <div class="card-subtitle">최종 에세이 기준</div>
             </div>
           </div>

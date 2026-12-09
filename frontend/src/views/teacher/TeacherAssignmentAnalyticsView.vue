@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { getTeacherAssignmentAnalytics } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import ChartCanvas from '@/components/charts/ChartCanvas.vue'
+import ExampleDataBadge from '@/components/common/ExampleDataBadge.vue'
 import { referenceAssignments } from './teacherReferenceData'
 
 const route = useRoute()
@@ -11,7 +12,10 @@ const router = useRouter()
 const loading = ref(true)
 const error = ref('')
 const selectedLabel = ref(route.params.id ? `A${route.params.id}` : 'ALL')
+// The comparison sections always use reference rows: the API only provides the
+// selected assignment's summary (shown in its own card below).
 const assignmentRows = ref(referenceAssignments)
+const exampleNote = '과제 비교 통계는 API에서 제공되지 않아 예시 데이터로 표시합니다.'
 const selectedAnalytics = ref(null)
 
 onMounted(load)
@@ -140,7 +144,7 @@ function difficultyClass(value) {
 </script>
 
 <template>
-  <AppLayout title="과제 분석" subtitle="CS101 · Assignment #1~#5 분포 및 난이도 분석">
+  <AppLayout title="과제 분석" subtitle="CS101 · Assignment #1~#5 분포 및 난이도 분석" subtitle-example>
     <template #actions>
       <select class="header-select" :value="selectedLabel" @change="handleFilter($event.target.value)">
         <option value="ALL">CS101 전체</option>
@@ -153,6 +157,8 @@ function difficultyClass(value) {
     <div v-if="loading" class="card loading-state">불러오는 중...</div>
 
     <div v-else>
+      <p class="example-note"><ExampleDataBadge :title="exampleNote" /> 아래 통계 카드, 차트 4개, 상세 요약 표는 예시 데이터입니다. 실제 값은 "선택 과제 API 요약"에만 표시됩니다.</p>
+
       <div class="assign-stat-grid">
         <div v-for="card in statCards" :key="card.label" class="assign-stat-card">
           <div class="asc-label">{{ card.label }}</div>
@@ -163,22 +169,22 @@ function difficultyClass(value) {
 
       <div class="grid-2 section-gap">
         <section class="card">
-          <div class="card-header"><div><div class="card-title">과제별 평균 AIC</div><div class="card-subtitle">A1~A5 비교</div></div></div>
+          <div class="card-header"><div><div class="card-title">과제별 평균 AIC <ExampleDataBadge :title="exampleNote" /></div><div class="card-subtitle">A1~A5 비교</div></div></div>
           <div class="card-body"><div class="chart-box"><ChartCanvas :config="avgAicConfig" /></div></div>
         </section>
         <section class="card">
-          <div class="card-header"><div><div class="card-title">과제별 분포 (Box Plot)</div><div class="card-subtitle">최솟값, 25th, 중앙값, 75th, 최댓값</div></div></div>
+          <div class="card-header"><div><div class="card-title">과제별 분포 (Box Plot) <ExampleDataBadge :title="exampleNote" /></div><div class="card-subtitle">최솟값, 25th, 중앙값, 75th, 최댓값</div></div></div>
           <div class="card-body"><div class="chart-box"><ChartCanvas :config="boxConfig" /></div></div>
         </section>
       </div>
 
       <div class="grid-2 section-gap">
         <section class="card">
-          <div class="card-header"><div><div class="card-title">과제별 PI / UI / OI 평균</div></div></div>
+          <div class="card-header"><div><div class="card-title">과제별 PI / UI / OI 평균 <ExampleDataBadge :title="exampleNote" /></div></div></div>
           <div class="card-body"><div class="chart-box"><ChartCanvas :config="metricsConfig" /></div></div>
         </section>
         <section class="card">
-          <div class="card-header"><div><div class="card-title">과제별 편차</div><div class="card-subtitle">표준편차 시각화</div></div></div>
+          <div class="card-header"><div><div class="card-title">과제별 편차 <ExampleDataBadge :title="exampleNote" /></div><div class="card-subtitle">표준편차 시각화</div></div></div>
           <div class="card-body"><div class="chart-box"><ChartCanvas :config="deviationConfig" /></div></div>
         </section>
       </div>
@@ -193,7 +199,7 @@ function difficultyClass(value) {
       </section>
 
       <section class="card section-gap">
-        <div class="card-header"><div><div class="card-title">과제별 상세 요약</div></div></div>
+        <div class="card-header"><div><div class="card-title">과제별 상세 요약 <ExampleDataBadge :title="exampleNote" /></div></div></div>
         <div class="table-scroll">
           <table class="assign-compare-table">
             <thead>
@@ -222,6 +228,7 @@ function difficultyClass(value) {
 </template>
 
 <style scoped>
+.example-note { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); color: var(--text-secondary); font-size: var(--font-size-sm); }
 .header-select { padding: 6px 10px; border: 1px solid var(--border-default); border-radius: var(--radius-md); font-size: var(--font-size-sm); background: white; outline: none; }
 .assign-stat-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-4); }
 .assign-stat-card { padding: var(--space-5); border: 1px solid var(--border-light); border-radius: var(--radius-xl); background: var(--bg-surface); box-shadow: var(--shadow-sm); }

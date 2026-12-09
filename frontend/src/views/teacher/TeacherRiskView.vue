@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { getTeacherRiskStudents } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import ExampleDataBadge from '@/components/common/ExampleDataBadge.vue'
 import ChartCanvas from '@/components/charts/ChartCanvas.vue'
 import { referenceStudents, referenceDashboard } from './teacherReferenceData'
 
@@ -29,6 +30,9 @@ async function loadRiskStudents() {
 }
 
 const displayedStudents = computed(() => riskStudents.value.length ? riskStudents.value : referenceDashboard.risk_students)
+// True when the risk list comes from reference data (API error or no risk students).
+const usingExample = computed(() => displayedStudents.value === referenceDashboard.risk_students)
+const dependencyNote = 'AI 의존도는 측정값이 아니라 AIC로 계산한 예시 지표입니다 (92 - AIC × 0.45).'
 const classAverage = computed(() => referenceDashboard.class_avg)
 
 function scoreValue(student, key) {
@@ -128,13 +132,14 @@ const riskBarConfig = computed(() => ({
 
     <section class="risk-hero">
       <div>
-        <div class="rh-title">위험군 학생 관리</div>
+        <div class="rh-title">위험군 학생 관리 <ExampleDataBadge v-if="usingExample" title="위험군 학생이 없거나 불러오지 못해 예시 학생을 표시합니다." /></div>
         <div class="rh-sub">AIC 50점 미만 또는 특정 지표 기준 이하 학생</div>
         <div class="hero-tags">
           <span class="risk-tag risk-all">All Low ({{ riskSummary.all }}명)</span>
           <span class="risk-tag risk-pi">PI Low ({{ riskSummary.pi }}명)</span>
           <span class="risk-tag risk-ui">UI Low ({{ riskSummary.ui }}명)</span>
           <span class="risk-tag risk-dep">고의존도 ({{ riskSummary.dependency }}명)</span>
+          <ExampleDataBadge :title="dependencyNote" />
         </div>
       </div>
       <div class="rh-stats">
@@ -145,7 +150,8 @@ const riskBarConfig = computed(() => ({
     </section>
 
     <div v-if="loading" class="card loading-state">불러오는 중...</div>
-    <div v-else class="risk-card-grid">
+    <p v-if="!loading" class="example-note"><ExampleDataBadge :title="dependencyNote" /> 카드의 '고의존도' 태그와 비율은 측정값이 아니라 AIC로 계산한 예시 지표입니다.</p>
+    <div v-if="!loading" class="risk-card-grid">
       <article v-for="student in displayedStudents" :key="student.id" class="risk-card" @click="router.push(`/teacher/students/${student.id}`)">
         <div class="rc-header">
           <div class="rc-avatar">{{ student.name?.slice(0, 1) }}</div>
@@ -157,7 +163,7 @@ const riskBarConfig = computed(() => ({
         </div>
         <div class="rc-tags">
           <span v-for="label in riskLabels(student)" :key="label.label" class="risk-tag" :class="`risk-${label.tone}`">{{ label.label }}</span>
-          <span v-if="aiDependency(student) >= 70" class="risk-tag risk-dep">고의존도 ({{ aiDependency(student) }}%)</span>
+          <span v-if="aiDependency(student) >= 70" class="risk-tag risk-dep" :title="dependencyNote">고의존도 ({{ aiDependency(student) }}%)</span>
           <StatusBadge :score="student.aic" />
         </div>
         <div class="rc-bars">
@@ -176,11 +182,11 @@ const riskBarConfig = computed(() => ({
 
     <div class="grid-2 section-gap">
       <section class="card">
-        <div class="card-header"><div><div class="card-title">Effort vs AI Dependency Scatter</div><div class="card-subtitle">X: AI 의존도, Y: AIC Score - 위험군 탐지</div></div></div>
+        <div class="card-header"><div><div class="card-title">Effort vs AI Dependency Scatter <ExampleDataBadge title="주의/평균/우수 그룹과 AI 의존도 축은 예시 데이터입니다." /></div><div class="card-subtitle">X: AI 의존도, Y: AIC Score - 위험군 탐지</div></div></div>
         <div class="card-body"><div class="chart-box"><ChartCanvas :config="scatterConfig" /></div></div>
       </section>
       <section class="card">
-        <div class="card-header"><div><div class="card-title">위험군 AIC 비교</div><div class="card-subtitle">위험군 학생 vs 반 평균</div></div></div>
+        <div class="card-header"><div><div class="card-title">위험군 AIC 비교 <ExampleDataBadge title="반 평균 막대는 예시 값입니다." /></div><div class="card-subtitle">위험군 학생 vs 반 평균</div></div></div>
         <div class="card-body"><div class="chart-box"><ChartCanvas :config="riskBarConfig" /></div></div>
       </section>
     </div>
@@ -188,6 +194,7 @@ const riskBarConfig = computed(() => ({
 </template>
 
 <style scoped>
+.example-note { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); color: var(--text-secondary); font-size: var(--font-size-sm); }
 .risk-hero {
   display: flex;
   justify-content: space-between;

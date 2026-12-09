@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { useTeacherStore } from '@/stores/teacher'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import ExampleDataBadge from '@/components/common/ExampleDataBadge.vue'
 import ChartCanvas from '@/components/charts/ChartCanvas.vue'
 import { referenceActivities, referenceDashboard } from './teacherReferenceData'
 import { scoreColor } from '@/utils/score'
@@ -34,6 +35,20 @@ const topStudents = computed(() => {
 const distribution = computed(() => dashboard.value.aic_distribution?.length ? dashboard.value.aic_distribution : referenceDashboard.aic_distribution)
 const trend = computed(() => dashboard.value.trend?.length ? dashboard.value.trend : referenceDashboard.trend)
 const analyzedCount = computed(() => dashboard.value.analyzed_count || cls.value.analyzed_count || 25)
+
+// Which parts of the page are showing reference (example) values instead of API data.
+const live = computed(() => (hasLiveData.value ? liveDashboard.value : null))
+const example = computed(() => ({
+  summary: !live.value?.cls?.code || !live.value?.cls?.student_count || !(live.value?.analyzed_count || live.value?.cls?.analyzed_count),
+  classAvg: !live.value || live.value.class_avg?.aic == null,
+  topic: live.value?.class_avg?.topic == null,
+  riskStudents: !live.value?.risk_students?.length,
+  topStudents: !live.value?.top_students?.length,
+  distribution: !live.value?.aic_distribution?.length,
+  trend: !live.value?.trend?.length,
+  // The API sends no quartiles; the bands are then derived from the class average.
+  trendBands: !live.value?.trend?.length || live.value.trend.some((point) => point.top == null || point.bottom == null),
+}))
 
 onMounted(loadDashboard)
 
@@ -107,7 +122,7 @@ const metricItems = computed(() => [
   { label: 'PI', key: 'pi', color: 'var(--color-pi)', value: classAvg.value.pi },
   { label: 'UI', key: 'ui', color: 'var(--color-ui)', value: classAvg.value.ui },
   { label: 'OI', key: 'oi', color: 'var(--color-oi)', value: classAvg.value.oi },
-  { label: 'TS', key: 'topic', color: 'var(--color-topic)', value: classAvg.value.topic },
+  { label: 'TS', key: 'topic', color: 'var(--color-topic)', value: classAvg.value.topic, example: example.value.topic },
   { label: 'AIC', key: 'aic', color: 'var(--color-aic)', value: classAvg.value.aic },
 ])
 </script>
@@ -119,9 +134,9 @@ const metricItems = computed(() => [
 
       <section class="class-summary">
         <div>
-          <div class="cs-label">현재 수업</div>
+          <div class="cs-label">현재 수업 <ExampleDataBadge v-if="example.summary" /></div>
           <div class="cs-class">{{ cls.code || 'CS101' }} · {{ cls.name || '컴퓨터과학 개론' }}</div>
-          <div class="cs-meta">Assignment #5 분석 완료 · 최종 업데이트: 오늘</div>
+          <div class="cs-meta">Assignment #5 분석 완료 · 최종 업데이트: 오늘 <ExampleDataBadge title="고정 문구입니다." /></div>
           <div class="cs-tags">
             <span>Teacher View</span>
             <span>분석 완료 {{ analyzedCount }}/{{ cls.student_count || 28 }}</span>
@@ -137,45 +152,45 @@ const metricItems = computed(() => [
 
       <div class="kpi-grid stagger">
         <article class="kpi-card aic-card animate-fade-in-up">
-          <div class="kpi-header"><div class="kpi-icon aic">AIC</div><span class="kpi-change up">+2.1</span></div>
-          <div class="kpi-value">{{ classAvg.aic }}</div><div class="kpi-label">반 평균 AIC</div>
+          <div class="kpi-header"><div class="kpi-icon aic">AIC</div><span class="kpi-delta"><span class="kpi-change up">+2.1</span><ExampleDataBadge title="증감 수치는 고정된 예시 값입니다." /></span></div>
+          <div class="kpi-value">{{ classAvg.aic }}</div><div class="kpi-label">반 평균 AIC <ExampleDataBadge v-if="example.classAvg" /></div>
         </article>
         <article class="kpi-card pi-card animate-fade-in-up">
-          <div class="kpi-header"><div class="kpi-icon pi">PI</div><span class="kpi-change up">+1.8</span></div>
+          <div class="kpi-header"><div class="kpi-icon pi">PI</div><span class="kpi-delta"><span class="kpi-change up">+1.8</span><ExampleDataBadge title="증감 수치는 고정된 예시 값입니다." /></span></div>
           <div class="kpi-value pi-text">{{ classAvg.pi }}</div><div class="kpi-label">평균 PI</div>
         </article>
         <article class="kpi-card ui-card animate-fade-in-up">
-          <div class="kpi-header"><div class="kpi-icon ui">UI</div><span class="kpi-change down">-0.5</span></div>
+          <div class="kpi-header"><div class="kpi-icon ui">UI</div><span class="kpi-delta"><span class="kpi-change down">-0.5</span><ExampleDataBadge title="증감 수치는 고정된 예시 값입니다." /></span></div>
           <div class="kpi-value ui-text">{{ classAvg.ui }}</div><div class="kpi-label">평균 UI</div>
         </article>
         <article class="kpi-card oi-card animate-fade-in-up">
-          <div class="kpi-header"><div class="kpi-icon oi">OI</div><span class="kpi-change up">+3.2</span></div>
+          <div class="kpi-header"><div class="kpi-icon oi">OI</div><span class="kpi-delta"><span class="kpi-change up">+3.2</span><ExampleDataBadge title="증감 수치는 고정된 예시 값입니다." /></span></div>
           <div class="kpi-value oi-text">{{ classAvg.oi }}</div><div class="kpi-label">평균 OI</div>
         </article>
         <article class="kpi-card animate-fade-in-up risk-kpi">
           <div class="kpi-header"><div class="kpi-icon danger">!</div><span class="kpi-change down">주의</span></div>
-          <div class="kpi-value danger-text">{{ dashboard.risk_count ?? riskStudents.length }}</div><div class="kpi-label">위험군 학생 수</div>
+          <div class="kpi-value danger-text">{{ dashboard.risk_count ?? riskStudents.length }}</div><div class="kpi-label">위험군 학생 수 <ExampleDataBadge v-if="!live" /></div>
         </article>
       </div>
 
       <div class="dashboard-grid top-grid">
         <section class="card chart-panel">
-          <div class="card-header"><div><div class="card-title">AIC 점수 분포</div><div class="card-subtitle">반 전체 히스토그램</div></div></div>
+          <div class="card-header"><div><div class="card-title">AIC 점수 분포 <ExampleDataBadge v-if="example.distribution" /></div><div class="card-subtitle">반 전체 히스토그램</div></div></div>
           <div class="card-body chart-body"><ChartCanvas :config="distributionConfig" /></div>
         </section>
 
         <section class="card">
-          <div class="card-header"><div><div class="card-title">지표 평균</div><div class="card-subtitle">반 전체 평균</div></div></div>
+          <div class="card-header"><div><div class="card-title">지표 평균 <ExampleDataBadge v-if="example.classAvg" /></div><div class="card-subtitle">반 전체 평균</div></div></div>
           <div class="card-body metric-stack">
             <div v-for="item in metricItems" :key="item.key">
-              <div class="metric-row"><strong :style="{ color: item.color }">{{ item.label }}</strong><span>{{ item.value }}</span></div>
+              <div class="metric-row"><strong :style="{ color: item.color }">{{ item.label }} <ExampleDataBadge v-if="item.example && !example.classAvg" /></strong><span>{{ item.value }}</span></div>
               <div class="score-bar-track"><div class="score-bar-fill" :style="{ width: `${item.value || 0}%`, background: item.color }"></div></div>
             </div>
           </div>
         </section>
 
         <section class="risk-summary">
-          <div class="rs-title">위험군 학생 ({{ riskStudents.length }}명)</div>
+          <div class="rs-title">위험군 학생 ({{ riskStudents.length }}명) <ExampleDataBadge v-if="example.riskStudents" /></div>
           <button v-for="student in riskStudents" :key="student.id || student.name" class="rs-item" type="button" @click="goStudent(student)">
             <span class="rs-avatar">{{ student.name?.slice(0, 1) }}</span>
             <span class="rs-name">{{ student.name }}</span>
@@ -188,14 +203,14 @@ const metricItems = computed(() => [
       <div class="dashboard-grid mid-grid">
         <section class="card chart-panel">
           <div class="card-header">
-            <div><div class="card-title">반 전체 AIC 추이</div><div class="card-subtitle">과제별 평균 AIC 변화</div></div>
+            <div><div class="card-title">반 전체 AIC 추이 <ExampleDataBadge v-if="example.trend" /></div><div class="card-subtitle">과제별 평균 AIC 변화<template v-if="!example.trend && example.trendBands"> · 상위/하위 25% 선 <ExampleDataBadge title="API에 사분위 값이 없어 반 평균 ±12/16으로 그린 예시 선입니다." /></template></div></div>
             <button class="link-button" type="button" @click="router.push('/teacher/analytics/assignment')">과제 분석 →</button>
           </div>
           <div class="card-body chart-body"><ChartCanvas :config="trendConfig" /></div>
         </section>
 
         <section class="card">
-          <div class="card-header"><div><div class="card-title">최근 활동</div><div class="card-subtitle">오늘 기준</div></div></div>
+          <div class="card-header"><div><div class="card-title">최근 활동 <ExampleDataBadge /></div><div class="card-subtitle">오늘 기준</div></div></div>
           <div class="card-body activity-feed">
             <div v-for="item in referenceActivities" :key="`${item.name}-${item.time}`" class="activity-item">
               <span class="act-dot" :style="{ background: item.color }"></span>
@@ -208,7 +223,7 @@ const metricItems = computed(() => [
 
       <div class="grid-2">
         <section class="card">
-          <div class="card-header"><div><div class="card-title">상위 5명</div><div class="card-subtitle">AIC 점수 순</div></div><button class="link-button" type="button" @click="router.push('/teacher/students')">전체 보기 →</button></div>
+          <div class="card-header"><div><div class="card-title">상위 5명 <ExampleDataBadge v-if="example.topStudents" /></div><div class="card-subtitle">AIC 점수 순</div></div><button class="link-button" type="button" @click="router.push('/teacher/students')">전체 보기 →</button></div>
           <div class="card-body table-body">
             <table class="mini-table">
               <thead><tr><th>순위</th><th>학생</th><th>AIC</th><th>PI</th><th>UI</th><th>OI</th><th>상태</th></tr></thead>
@@ -225,7 +240,7 @@ const metricItems = computed(() => [
         </section>
 
         <section class="card">
-          <div class="card-header"><div><div class="card-title">주의 필요 학생</div><div class="card-subtitle">AIC 50점 미만</div></div><button class="link-button danger-text" type="button" @click="router.push('/teacher/risk')">위험군 보기 →</button></div>
+          <div class="card-header"><div><div class="card-title">주의 필요 학생 <ExampleDataBadge v-if="example.riskStudents" /></div><div class="card-subtitle">AIC 50점 미만</div></div><button class="link-button danger-text" type="button" @click="router.push('/teacher/risk')">위험군 보기 →</button></div>
           <div class="card-body table-body">
             <table class="mini-table">
               <thead><tr><th>학생</th><th>AIC</th><th>PI</th><th>UI</th><th>OI</th><th>위험유형</th></tr></thead>
@@ -245,6 +260,7 @@ const metricItems = computed(() => [
 </template>
 
 <style scoped>
+.kpi-delta { display: inline-flex; align-items: center; gap: var(--space-1); }
 .teacher-page { display: grid; gap: var(--space-6); }
 .class-summary { background: linear-gradient(135deg, #1a2438, #2d3748); border-radius: var(--radius-xl); padding: 24px 28px; display: flex; align-items: center; justify-content: space-between; gap: 20px; color: white; overflow: hidden; position: relative; }
 .class-summary::before { content: ''; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; background: rgba(249, 115, 22, 0.08); border-radius: 50%; }

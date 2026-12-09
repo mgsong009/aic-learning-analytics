@@ -6,6 +6,7 @@ import AppLayout from '@/components/layout/AppLayout.vue'
 import DonutChart from '@/components/common/DonutChart.vue'
 import ChartCanvas from '@/components/charts/ChartCanvas.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
+import ExampleDataBadge from '@/components/common/ExampleDataBadge.vue'
 import { referenceStudentDetail } from './teacherReferenceData'
 import { scoreColor, scoreTone } from '@/utils/score'
 
@@ -30,6 +31,22 @@ const selectedAssignment = computed(() => assignments.value.find((assignment) =>
 const previousFeedback = computed(() => displayDetail.value.previous_feedback || referenceStudentDetail.previous_feedback)
 const weakMetrics = computed(() => displayDetail.value.weak_metrics?.length ? displayDetail.value.weak_metrics : referenceStudentDetail.weak_metrics)
 const classAvg = computed(() => displayDetail.value.class_avg || referenceStudentDetail.class_avg)
+// Which parts are filled from reference data because the API has no value for them.
+const example = computed(() => {
+  const live = detail.value
+  const liveMetrics = live?.latest_metrics || {}
+  return {
+    page: !live,
+    metrics: !live || ['aic', 'pi', 'ui', 'oi'].some((key) => liveMetrics[key] == null),
+    topic: liveMetrics.topic == null,
+    weakMetrics: !live?.weak_metrics?.length,
+    rank: !live?.rank || !live?.total_students,
+    classAvg: !live?.class_avg,
+    assignments: !live?.assignments?.length,
+    previousFeedback: !live?.previous_feedback,
+  }
+})
+const feedbackPlaceholder = `예: ${referenceStudentDetail.teacher_feedback.content}`
 const canSaveFeedback = computed(() => Boolean(selectedAssignmentId.value) && Boolean(feedbackText.value.trim()) && !saving.value && Boolean(detail.value))
 
 async function load() {
@@ -38,12 +55,15 @@ async function load() {
   try {
     const data = await getTeacherStudentDetail(studentId)
     detail.value = data
-    selectedAssignmentId.value = String(data.assignments?.at(-1)?.id || data.assignments?.[0]?.id || referenceStudentDetail.assignments[0].id)
-    feedbackText.value = data.teacher_feedback?.content || referenceStudentDetail.teacher_feedback.content
+    // Only real assignments can be targeted, and only real feedback is prefilled:
+    // example text must never be saved to a real student's record.
+    const assignmentId = data.assignments?.at(-1)?.id || data.assignments?.[0]?.id
+    selectedAssignmentId.value = assignmentId ? String(assignmentId) : ''
+    feedbackText.value = data.teacher_feedback?.content || ''
   } catch {
     detail.value = null
     selectedAssignmentId.value = String(referenceStudentDetail.assignments[0].id)
-    feedbackText.value = referenceStudentDetail.teacher_feedback.content
+    feedbackText.value = ''
     error.value = '실시간 학생 상세를 불러오지 못해 reference fallback을 표시합니다.'
   } finally {
     loading.value = false
@@ -109,10 +129,10 @@ const weaknessCards = computed(() => [
       <section class="student-profile-card">
         <div class="sp-avatar">{{ student.name?.slice(1, 2) || student.name?.slice(0, 1) || '민' }}</div>
         <div class="sp-info">
-          <h1 class="sp-name">{{ student.name || '김민준' }}</h1>
+          <h1 class="sp-name">{{ student.name || '김민준' }} <ExampleDataBadge v-if="example.page" title="학생 상세를 불러오지 못해 예시 학생을 표시합니다." /></h1>
           <div class="sp-meta">
             <span>{{ student.user_id_str || 'STU006' }}</span>
-            <span>CS101 · 컴퓨터과학 개론</span>
+            <span>CS101 · 컴퓨터과학 개론 <ExampleDataBadge v-if="!example.page" title="고정 문구입니다." /></span>
             <span>{{ selectedAssignment?.label || 'Assignment #5' }} 제출</span>
             <span>{{ selectedAssignment?.submitted_at || '2025.03.18' }}</span>
           </div>
@@ -122,20 +142,23 @@ const weaknessCards = computed(() => [
             <span class="badge badge-ui">UI {{ metrics.ui }}</span>
             <span class="badge badge-oi">OI {{ metrics.oi }}</span>
             <span class="badge badge-topic">TS {{ metrics.topic ?? '-' }}</span>
+            <ExampleDataBadge v-if="example.topic && !example.page" title="TS 점수는 API에 없어 예시 값입니다." />
             <span class="badge badge-warning">{{ weakMetrics.join(', ') }} 개선 필요</span>
+            <ExampleDataBadge v-if="example.weakMetrics && !example.page" title="취약 지표가 없어 예시 값을 표시합니다." />
+            <ExampleDataBadge v-if="example.metrics && !example.page" title="일부 지표가 없어 예시 값으로 채웠습니다." />
           </div>
         </div>
         <div class="sp-aic-display">
           <div class="sp-aic-label">AIC Score</div>
           <strong class="sp-aic-val">{{ metrics.aic ?? '-' }}</strong>
-          <span class="growth-text">↑ +5 (A4→A5)</span>
-          <span class="rank-text">상위 25% · {{ displayDetail.rank || 7 }}위/{{ displayDetail.total_students || 28 }}명</span>
+          <span class="growth-text">↑ +5 (A4→A5) <ExampleDataBadge title="고정된 예시 값입니다." /></span>
+          <span class="rank-text">상위 25% · {{ displayDetail.rank || 7 }}위/{{ displayDetail.total_students || 28 }}명 <ExampleDataBadge v-if="example.rank" title="순위는 API에 없어 예시 값입니다." /></span>
         </div>
       </section>
 
       <div class="detail-grid score-grid">
         <section class="card">
-          <div class="card-header"><div class="card-title">AIC Score</div></div>
+          <div class="card-header"><div class="card-title">AIC Score <ExampleDataBadge v-if="example.metrics || example.topic" title="TS 등 API에 없는 지표는 예시 값입니다." /></div></div>
           <div class="card-body donut-card">
             <DonutChart :score="Number(metrics.aic || 0)" label="AIC" :size="140" color="var(--color-aic)" />
             <div class="metric-mini-grid">
@@ -148,7 +171,7 @@ const weaknessCards = computed(() => [
         </section>
 
         <section class="card">
-          <div class="card-header"><div><div class="card-title">지표 vs 반 평균</div></div></div>
+          <div class="card-header"><div><div class="card-title">지표 vs 반 평균 <ExampleDataBadge title="반 평균과 반 내 순위는 예시 값입니다." /></div></div></div>
           <div class="card-body metric-bars">
             <div v-for="item in weaknessCards" :key="item.key" class="metric-bar-item">
               <span :style="{ color: item.color }">{{ item.label }}</span>
@@ -167,7 +190,7 @@ const weaknessCards = computed(() => [
         </section>
 
         <section class="card weakness-panel">
-          <div class="card-header"><div><div class="card-title">취약 지표 분석</div><div class="card-subtitle">개선 우선순위</div></div></div>
+          <div class="card-header"><div><div class="card-title">취약 지표 분석 <ExampleDataBadge v-if="example.classAvg || example.metrics" title="반 평균 비교는 예시 값입니다." /></div><div class="card-subtitle">개선 우선순위</div></div></div>
           <div class="card-body weakness-grid">
             <article v-for="item in weaknessCards" :key="item.label" class="weakness-card" :class="`tone-${scoreTone(item.value)}`">
               <div class="weakness-head"><span :style="{ color: item.color }">{{ item.label }}</span><strong :style="{ color: item.color }">{{ item.value }}</strong></div>
@@ -180,12 +203,12 @@ const weaknessCards = computed(() => [
 
       <div class="grid-2">
         <section class="card">
-          <div class="card-header"><div><div class="card-title">성장 추이</div><div class="card-subtitle">전체 과제 기준</div></div></div>
+          <div class="card-header"><div><div class="card-title">성장 추이 <ExampleDataBadge v-if="example.page" /></div><div class="card-subtitle">전체 과제 기준</div></div></div>
           <div class="card-body chart-body"><ChartCanvas :config="trendConfig" /></div>
         </section>
 
         <section class="card">
-          <div class="card-header"><div class="card-title">과제 이력</div></div>
+          <div class="card-header"><div class="card-title">과제 이력 <ExampleDataBadge v-if="example.assignments" /></div></div>
           <div class="card-body assignment-history">
             <button v-for="assignment in assignments" :key="assignment.id" class="ah-item" :class="{ active: String(assignment.id) === String(selectedAssignmentId) }" type="button" @click="selectedAssignmentId = String(assignment.id)">
               <span class="ah-num">{{ assignment.label || `A${assignment.id}` }}</span>
@@ -203,9 +226,9 @@ const weaknessCards = computed(() => [
           <div class="feedback-editor">
             <div class="fe-header">
               <strong>{{ selectedAssignment?.label || 'Assignment #5' }} 피드백</strong>
-              <span class="badge badge-ui">UI 개선 중점</span>
+              <span class="fe-tags"><span class="badge badge-ui">UI 개선 중점</span><ExampleDataBadge title="고정 문구입니다." /></span>
             </div>
-            <textarea v-model="feedbackText" class="fe-textarea" :disabled="saving" placeholder="학생 피드백을 작성하세요..."></textarea>
+            <textarea v-model="feedbackText" class="fe-textarea" :disabled="saving" :placeholder="feedbackPlaceholder"></textarea>
             <div class="fe-footer">
               <span v-if="saveMessage" class="success-text">{{ saveMessage }}</span>
               <span v-else class="fe-info">{{ detail ? '저장 가능' : 'fallback 미리보기' }}</span>
@@ -218,7 +241,7 @@ const weaknessCards = computed(() => [
         </section>
 
         <section>
-          <h2 class="section-label">이전 피드백 이력</h2>
+          <h2 class="section-label">이전 피드백 이력 <ExampleDataBadge v-if="example.previousFeedback" /></h2>
           <div class="prev-feedback">
             <article v-for="item in previousFeedback" :key="`${item.assignment}-${item.date}`" class="pf-item">
               <div class="pf-header"><strong>{{ item.assignment }}</strong><span>{{ item.date }}</span></div>
@@ -284,6 +307,7 @@ const weaknessCards = computed(() => [
 .ah-aic { font-size: 16px; }
 .section-label { font-size: 14px; font-weight: 800; margin: 0 0 12px; }
 .feedback-editor { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-xl); overflow: hidden; }
+.fe-tags { display: inline-flex; align-items: center; gap: var(--space-1); }
 .fe-header { padding: 16px 20px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between; }
 .fe-textarea { width: 100%; min-height: 154px; padding: 16px 20px; border: 0; resize: vertical; line-height: 1.6; outline: 0; color: var(--text-primary); }
 .fe-footer { padding: 10px 16px; border-top: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center; background: var(--color-gray-50); gap: var(--space-3); }
