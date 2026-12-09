@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getTeacherAssignmentAnalytics } from '@/api'
 import AppLayout from '@/components/layout/AppLayout.vue'
@@ -15,6 +15,13 @@ const assignmentRows = ref(referenceAssignments)
 const selectedAnalytics = ref(null)
 
 onMounted(load)
+
+// /analytics/assignment and /analytics/assignment/:id share this component instance,
+// so a param change (select box, sidebar link) must reload explicitly.
+watch(() => route.params.id, (id) => {
+  selectedLabel.value = id ? `A${id}` : 'ALL'
+  load()
+})
 
 async function load() {
   loading.value = true
