@@ -44,27 +44,22 @@ def preload_model():
         if _backend is not None:
             return
 
-        preferred_backend = EmbeddingBackend(
+        backend = EmbeddingBackend(
             prefer="sbert", sbert_model="paraphrase-multilingual-mpnet-base-v2"
         )
+        # EmbeddingBackend.fit() falls back to TF-IDF on its own when SBERT cannot be
+        # loaded, so a single call covers both paths; anything raised here is unexpected.
         try:
-            preferred_backend.fit(["warmup text for initialization"])
-            _backend = preferred_backend
-            # EmbeddingBackend.fit() falls back to TF-IDF on its own when SBERT cannot be
-            # loaded, so report the backend it actually ended up with.
-            if preferred_backend.kind == "sbert":
-                print("[pipeline] Embedding backend initialized: sbert", flush=True)
-            else:
-                print(
-                    f"[pipeline] Embedding fallback activated: {preferred_backend.kind} "
-                    "(SBERT could not be loaded)",
-                    flush=True,
-                )
+            backend.fit(["warmup text for initialization"])
         except Exception as exc:
-            fallback_backend = EmbeddingBackend(prefer="tfidf")
-            fallback_backend.fit(["warmup text for initialization"])
-            _backend = fallback_backend
-            print(f"[pipeline] Embedding fallback activated: tfidf ({exc})", flush=True)
+            print(f"[pipeline] Embedding backend initialization failed: {exc}", flush=True)
+            raise
+        _backend = backend
+        if backend.kind == "sbert":
+            message = "Embedding backend initialized: sbert"
+        else:
+            message = f"Embedding fallback activated: {backend.kind} (SBERT could not be loaded)"
+        print(f"[pipeline] {message}", flush=True)
 
 
 def run_analysis(payload: dict) -> dict:
