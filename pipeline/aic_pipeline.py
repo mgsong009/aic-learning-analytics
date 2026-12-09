@@ -638,6 +638,11 @@ def _corr_ci(a, b, method="pearson", n_boot=1000, seed=42):
     return r, (float(lo), float(hi))
 
 
+def _fmt_corr(value) -> str:
+    """validate()는 평점이 3개 미만이거나 상수일 때 None을 넣는다."""
+    return "n/a" if value is None else f"{value:.3f}"
+
+
 def validate(df: pd.DataFrame) -> dict:
     """
     PI, UI, OI, AIC와 rating 간 상관 분석
@@ -723,7 +728,7 @@ def main(args):
 
         # 통계 출력
         n_total = len(df)
-        n_rated = df["rating_num"].notna().sum()
+        n_rated = int(df["rating_num"].notna().sum())  # numpy int64 is not JSON serializable
         n_courses = df["course"].nunique()
         print(f"  - 총 샘플: {n_total}")
         print(f"  - 평가 있음: {n_rated} ({n_rated / n_total * 100:.1f}%)")
@@ -797,7 +802,8 @@ def main(args):
             s = val[metric]["spearman"]
             sci = val[metric]["spearman_ci"]
             print(
-                f"{metric:4s} | Pearson: {p:.3f} [{pci[0]:.3f}, {pci[1]:.3f}] | Spearman: {s:.3f} [{sci[0]:.3f}, {sci[1]:.3f}]"
+                f"{metric:4s} | Pearson: {_fmt_corr(p)} [{_fmt_corr(pci[0])}, {_fmt_corr(pci[1])}]"
+                f" | Spearman: {_fmt_corr(s)} [{_fmt_corr(sci[0])}, {_fmt_corr(sci[1])}]"
             )
         print(f"{'=' * 70}")
 

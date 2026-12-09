@@ -153,3 +153,38 @@ def test_batch_scoring_golden():
         "pearson": 0.426, "pearson_ci": [-0.4061, 0.8235],
         "spearman": 0.2211, "spearman_ci": [-0.4866, 0.8273],
     }
+
+
+@pytest.mark.parametrize("rated", [True, False], ids=["rated", "unrated"])
+def test_batch_cli_writes_all_outputs(tmp_path, rated):
+    import argparse
+    import json
+
+    df = batch_frame()
+    if not rated:
+        df["rating"] = ""
+    df.to_csv(tmp_path / "input.csv", index=False)
+    out_dir = tmp_path / "out"
+    (tmp_path / "config.yaml").write_text(
+        f"paths: {{input_csv: {tmp_path / 'input.csv'}, out_dir: {out_dir}}}\n"
+        "pi: {critical_keywords: [however, why], weights: [0.4, 0.3, 0.3]}\n"
+        "ui_oi: {topic_score_alpha: 1.0, topic_score_beta: 1.0, min_course_samples: 3}\n"
+        "backend: {prefer: tfidf}\n"
+        "weights: {mode: auto, min_ratings: 10, clip_negative: true, n_folds: 5}\n"
+        "misc: {random_seed: 42}\n",
+        encoding="utf-8",
+    )
+
+    ap.main(argparse.Namespace(config=str(tmp_path / "config.yaml")))
+
+    assert sorted(p.name.split("_")[1] for p in out_dir.iterdir()) == [
+        "metadata", "results", "validation"]
+    metadata = json.loads(next(out_dir.glob("AIC_metadata_*.json")).read_text(encoding="utf-8"))
+    weights = [round(w, 4) for w in metadata["aic_weights"]["values"]]
+    if rated:
+        assert metadata["n_rated"] == 12
+        assert weights == [0.1206, 0.2742, 0.6052]
+    else:
+        assert metadata["n_rated"] == 0
+        assert weights == [0.3333, 0.3333, 0.3333]
+        assert metadata["validation"]["AIC"]["pearson"] is None
