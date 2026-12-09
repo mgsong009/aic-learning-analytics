@@ -258,11 +258,11 @@ async def teacher_student_detail(
 
     weak_metrics = []
     if latest_m:
-        if latest_m.pi_score and latest_m.pi_score < 65:
+        if latest_m.pi_score is not None and latest_m.pi_score < 65:
             weak_metrics.append("pi")
-        if latest_m.ui_score and latest_m.ui_score < 65:
+        if latest_m.ui_score is not None and latest_m.ui_score < 65:
             weak_metrics.append("ui")
-        if latest_m.oi_score and latest_m.oi_score < 65:
+        if latest_m.oi_score is not None and latest_m.oi_score < 65:
             weak_metrics.append("oi")
 
     return {

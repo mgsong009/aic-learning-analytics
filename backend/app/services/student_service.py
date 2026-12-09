@@ -82,22 +82,22 @@ def build_auto_guide(metrics) -> dict:
     if metrics is None:
         return {"strengths": [], "improvements": ["분석 결과를 기다리는 중입니다."], "tips": []}
 
-    if metrics.oi_score and metrics.oi_score >= 70:
+    if metrics.oi_score is not None and metrics.oi_score >= 70:
         strengths.append(f"OI 독창성 {metrics.oi_score}점 — 자신만의 관점이 잘 드러납니다.")
-    if metrics.pi_score and metrics.pi_score >= 70:
+    if metrics.pi_score is not None and metrics.pi_score >= 70:
         strengths.append(
             f"PI 질문 깊이 {metrics.pi_score}점 — AI에게 깊이 있는 질문을 하고 있습니다."
         )
 
-    if metrics.ui_score and metrics.ui_score < 65:
+    if metrics.ui_score is not None and metrics.ui_score < 65:
         improvements.append(
             f"UI {metrics.ui_score}점: AI 초안을 더 적극적으로 수정해보세요. 단락 순서를 바꾸거나 새 정보를 30% 이상 추가하세요."
         )
-    if metrics.pi_score and metrics.pi_score < 65:
+    if metrics.pi_score is not None and metrics.pi_score < 65:
         improvements.append(
             f"PI {metrics.pi_score}점: '왜', '어떻게', '한계는 무엇인가' 같은 심화 질문어를 사용해보세요."
         )
-    if metrics.oi_score and metrics.oi_score < 65:
+    if metrics.oi_score is not None and metrics.oi_score < 65:
         improvements.append(
             f"OI {metrics.oi_score}점: 반대 의견도 포함하고 외부 자료와 직접 연결해보세요."
         )

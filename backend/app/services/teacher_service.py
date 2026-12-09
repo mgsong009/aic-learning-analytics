@@ -27,13 +27,13 @@ def _status(aic: Optional[int]) -> str:
 
 def _risk_types(pi: Optional[int], ui: Optional[int], oi: Optional[int]) -> List[str]:
     types = []
-    if pi and pi < 50 and ui and ui < 50 and oi and oi < 50:
+    if pi is not None and pi < 50 and ui is not None and ui < 50 and oi is not None and oi < 50:
         types.append("all")
-    elif pi and pi < 50:
+    elif pi is not None and pi < 50:
         types.append("pi")
-    elif ui and ui < 50:
+    elif ui is not None and ui < 50:
         types.append("ui")
-    elif oi and oi < 50:
+    elif oi is not None and oi < 50:
         types.append("oi")
     return types
 
