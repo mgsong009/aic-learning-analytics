@@ -134,7 +134,7 @@ sequenceDiagram
 
 모든 수식은 `pipeline/aic_pipeline.py`에 있고, 실시간 단건 분석은 `pipeline/app/pipeline_runner.py`의 `run_analysis()`가 이 함수들을 조합합니다. 입력은 세 텍스트입니다: `chatgpt_before`(AI 초안/응답), `user`(학생 프롬프트), `essay`(최종 글).
 
-### 3.1 PI (Participation Index, 참여) — `compute_PI()`, `aic_pipeline.py:302`
+### 3.1 PI (Prompt Insight, 화면 표기 기준. 코드 주석에는 Participation Index) — `compute_PI()`, `aic_pipeline.py:302`
 
 학생 프롬프트(`user`)만 봅니다.
 
