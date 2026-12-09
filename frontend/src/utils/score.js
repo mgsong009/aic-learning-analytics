@@ -2,6 +2,8 @@
 
 /** Convert an API value to a finite number, or null when it is not numeric. */
 export function toScore(value) {
+  // Number(null) and Number('') are 0; a missing score means "not analyzed", not 0.
+  if (value == null || value === '') return null
   const next = Number(value)
   return Number.isFinite(next) ? next : null
 }
@@ -34,8 +36,8 @@ export function scoreColor(score) {
 
 /** Student hero grade (85 / 70 / 55). Differs from scoreTone; see README limitations. */
 export function studentGrade(value) {
-  const score = Number(value)
-  if (!Number.isFinite(score)) return { label: 'Pending', className: 'status-pending' }
+  const score = toScore(value)
+  if (score == null) return { label: 'Pending', className: 'status-pending' }
   if (score >= 85) return { label: 'Excellent', className: 'status-excellent' }
   if (score >= 70) return { label: 'Good', className: 'status-good' }
   if (score >= 55) return { label: 'Average', className: 'status-average' }
