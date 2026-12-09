@@ -75,14 +75,21 @@ const distributionConfig = computed(() => ({
   },
 }))
 
+// The API has no quartile lines, so the band is an illustrative offset from the
+// class average. Without an average there is no point (null + 12 would plot 12).
+function bandPoint(value, aic, offset) {
+  if (value != null) return value
+  return aic == null ? null : aic + offset
+}
+
 const trendConfig = computed(() => ({
   type: 'line',
   data: {
     labels: trend.value.map((point) => point.label),
     datasets: [
       { label: '반 평균 AIC', data: trend.value.map((point) => point.aic), borderColor: '#1E3A5F', backgroundColor: 'rgba(30,58,95,0.07)', borderWidth: 2.5, fill: true, tension: 0.4, pointRadius: 4 },
-      { label: '상위 25%', data: trend.value.map((point) => point.top ?? point.aic + 12), borderColor: '#3B82F6', borderWidth: 1.5, borderDash: [4, 4], tension: 0.4, pointRadius: 0 },
-      { label: '하위 25%', data: trend.value.map((point) => point.bottom ?? point.aic - 16), borderColor: '#EF4444', borderWidth: 1.5, borderDash: [4, 4], tension: 0.4, pointRadius: 0 },
+      { label: '상위 25%', data: trend.value.map((point) => bandPoint(point.top, point.aic, 12)), borderColor: '#3B82F6', borderWidth: 1.5, borderDash: [4, 4], tension: 0.4, pointRadius: 0 },
+      { label: '하위 25%', data: trend.value.map((point) => bandPoint(point.bottom, point.aic, -16)), borderColor: '#EF4444', borderWidth: 1.5, borderDash: [4, 4], tension: 0.4, pointRadius: 0 },
     ],
   },
   options: {
