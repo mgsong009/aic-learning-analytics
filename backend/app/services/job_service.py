@@ -200,6 +200,9 @@ async def _run_pipeline(job_uuid_str: str, submission_id: int, submission_data: 
             await session.commit()
 
         except Exception as exc:
+            # A failed flush leaves the session unusable until it is rolled back;
+            # without this the status updates below raise and the job stays "running".
+            await session.rollback()
             total_seconds = perf_counter() - total_start
             data_health = _build_data_health(submission_data)
             backend_info = _build_backend_info()
