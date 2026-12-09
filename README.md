@@ -52,12 +52,12 @@
 
 | 단계 | 참여 | 내용 |
 |---|---|---|
-| 아이디어 (공모전 대상) | **나** ([@mgsong009](https://github.com/mgsong009)), 김민재 | AIC Index 개념과 지표 설계 |
-| 웹 시스템 | **나** | 전체 기획, 서비스 구조와 구현 틀(백엔드 API, 학생·교사 화면, 분석 파이프라인 연동), 시드 데이터 생성기, 교사 통계 검증, 관리자 페이지, 최종 발표 |
+| 아이디어 (공모전 대상) | **송무근** ([@mgsong009](https://github.com/mgsong009)), 김민재 | AIC Index 개념과 지표 설계 |
+| 웹 시스템 | **송무근** | 전체 기획, 서비스 구조와 구현 틀(백엔드 API, 학생·교사 화면, 분석 파이프라인 연동), 시드 데이터 생성기, 교사 통계 검증, 관리자 페이지, 최종 발표 |
 | | WooHyun Kim ([@KWH9788](https://github.com/KWH9788)) | 시스템 완성: 화면 디자인 정리, ELT·웨어하우스, EC2 자동 배포, 분석 품질 벤치마크와 속도 개선, 아키텍처·ERD 문서 |
 | | 경복현 | 발표 자료 제작 |
 
-내가 작성한 대표 커밋 (원본 저장소):
+송무근이 작성한 대표 커밋 (원본 저장소):
 - [초기 구조와 구현 틀](https://github.com/mgsong009/Aic-WebArchitecture/commit/721db57e6e13218f43782e2a801053ba02df0d11)
 - [시드 데이터 생성기](https://github.com/mgsong009/Aic-WebArchitecture/commit/66bdb63aa9305714edc758f27318cd205c011bbd)
 - [교사 통계 검증 (난이도 보정, 신뢰구간)](https://github.com/mgsong009/Aic-WebArchitecture/commit/653fb81b1af5132980bcf3162953327deb914aea)
