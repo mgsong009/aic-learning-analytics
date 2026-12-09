@@ -225,9 +225,11 @@ api.interceptors.request.use((cfg) => {
 
 let refreshPromise = null
 
-// Drop the local session without calling the server. Used when the session can
-// no longer be refreshed, so no further authenticated request is awaited.
+// Drop the local session when it can no longer be refreshed. The logout call is
+// fire-and-forget, so no further authenticated request is awaited.
 function endSession() {
+  // Best effort: ask the server to clear the refresh cookie, without waiting on it.
+  api.post('/auth/logout', null, { skipAuthRefresh: true }).catch(() => {})
   useAuthStore().clearSession()
   window.location.href = '/login'
 }
