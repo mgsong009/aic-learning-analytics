@@ -367,11 +367,17 @@ async def teacher_assignment_analytics(
     )
     rows = result.all()
 
+    def mean_of(attr: str) -> float:
+        # Average over submissions that have this score; missing (None) scores are
+        # excluded from both numerator and denominator, while 0 counts as a score.
+        values = [getattr(m, attr) for _, _, m in rows if getattr(m, attr) is not None]
+        return sum(values) / len(values) if values else 0
+
     aic_scores = [m.aic_score for _, _, m in rows if m.aic_score is not None]
-    pi_avg = sum(m.pi_score for _, _, m in rows if m.pi_score) / len(rows) if rows else 0
-    ui_avg = sum(m.ui_score for _, _, m in rows if m.ui_score) / len(rows) if rows else 0
-    oi_avg = sum(m.oi_score for _, _, m in rows if m.oi_score) / len(rows) if rows else 0
-    aic_avg = sum(aic_scores) / len(aic_scores) if aic_scores else 0
+    pi_avg = mean_of("pi_score")
+    ui_avg = mean_of("ui_score")
+    oi_avg = mean_of("oi_score")
+    aic_avg = mean_of("aic_score")
 
     sorted_rows = sorted(rows, key=lambda x: x[2].aic_score or 0, reverse=True)
     top5 = [{"name": s.name, "aic": m.aic_score} for s, _, m in sorted_rows[:5]]
