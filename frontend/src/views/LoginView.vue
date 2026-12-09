@@ -1,7 +1,12 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+
+// The static demo build (VITE_DEMO=true) swaps the password form for role buttons.
+const DemoLoginPanel = import.meta.env.VITE_DEMO === 'true'
+  ? defineAsyncComponent(() => import('@/demo/DemoLoginPanel.vue'))
+  : null
 
 const router = useRouter()
 const route = useRoute()
@@ -97,86 +102,89 @@ function demoLogin(nextRole) {
 
     <main class="login-right">
       <section class="login-form-card" aria-label="로그인 양식">
-        <div class="lf-header">
-          <h2 class="lf-title">환영합니다</h2>
-          <p class="lf-subtitle">계속하려면 로그인하세요</p>
-        </div>
-
-        <div class="role-selector" role="tablist" aria-label="역할 선택">
-          <button
-            v-for="option in roleOptions"
-            :key="option.value"
-            class="role-option"
-            :class="{ active: role === option.value }"
-            type="button"
-            role="tab"
-            :aria-selected="role === option.value"
-            @click="selectRole(option.value)"
-          >
-            <span class="role-option-mark">{{ option.mark }}</span>
-            <span class="role-option-label">{{ option.label }}</span>
-          </button>
-        </div>
-
-        <div v-if="error" class="form-error">{{ error }}</div>
-
-        <div class="form-fields">
-          <div class="field-group">
-            <label class="field-label" for="login-id">아이디 (학번/교번)</label>
-            <input
-              id="login-id"
-              v-model="userId"
-              class="field-input"
-              type="text"
-              :placeholder="roleHint"
-              autocomplete="username"
-              @keyup.enter="handleLogin"
-            />
+        <component :is="DemoLoginPanel" v-if="DemoLoginPanel" />
+        <template v-else>
+          <div class="lf-header">
+            <h2 class="lf-title">환영합니다</h2>
+            <p class="lf-subtitle">계속하려면 로그인하세요</p>
           </div>
-          <div class="field-group">
-            <label class="field-label" for="login-password">비밀번호</label>
-            <input
-              id="login-password"
-              v-model="password"
-              class="field-input"
-              type="password"
-              placeholder="••••••••"
-              autocomplete="current-password"
-              @keyup.enter="handleLogin"
-            />
+
+          <div class="role-selector" role="tablist" aria-label="역할 선택">
+            <button
+              v-for="option in roleOptions"
+              :key="option.value"
+              class="role-option"
+              :class="{ active: role === option.value }"
+              type="button"
+              role="tab"
+              :aria-selected="role === option.value"
+              @click="selectRole(option.value)"
+            >
+              <span class="role-option-mark">{{ option.mark }}</span>
+              <span class="role-option-label">{{ option.label }}</span>
+            </button>
           </div>
-        </div>
 
-        <div class="field-row">
-          <label class="remember-check" for="remember-login">
-            <input id="remember-login" v-model="rememberMe" type="checkbox" />
-            <span>로그인 상태 유지</span>
-          </label>
-          <button class="forgot-link" type="button">비밀번호 찾기</button>
-        </div>
+          <div v-if="error" class="form-error">{{ error }}</div>
 
-        <button class="btn-login" type="button" :disabled="loading" @click="handleLogin">
-          {{ loading ? '로그인 중...' : '로그인하기 →' }}
-        </button>
+          <div class="form-fields">
+            <div class="field-group">
+              <label class="field-label" for="login-id">아이디 (학번/교번)</label>
+              <input
+                id="login-id"
+                v-model="userId"
+                class="field-input"
+                type="text"
+                :placeholder="roleHint"
+                autocomplete="username"
+                @keyup.enter="handleLogin"
+              />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="login-password">비밀번호</label>
+              <input
+                id="login-password"
+                v-model="password"
+                class="field-input"
+                type="password"
+                placeholder="••••••••"
+                autocomplete="current-password"
+                @keyup.enter="handleLogin"
+              />
+            </div>
+          </div>
 
-        <div class="divider">
-          <div class="divider-line"></div>
-          <span class="divider-text">데모 빠른 접속</span>
-          <div class="divider-line"></div>
-        </div>
+          <div class="field-row">
+            <label class="remember-check" for="remember-login">
+              <input id="remember-login" v-model="rememberMe" type="checkbox" />
+              <span>로그인 상태 유지</span>
+            </label>
+            <button class="forgot-link" type="button">비밀번호 찾기</button>
+          </div>
 
-        <div class="demo-btns">
-          <button class="demo-btn demo-student" type="button" :disabled="loading" @click="demoLogin('student')">
-            <span>S</span> 학생 데모
+          <button class="btn-login" type="button" :disabled="loading" @click="handleLogin">
+            {{ loading ? '로그인 중...' : '로그인하기 →' }}
           </button>
-          <button class="demo-btn demo-teacher" type="button" :disabled="loading" @click="demoLogin('teacher')">
-            <span>T</span> 교사 데모
-          </button>
-        </div>
 
-        <div class="lf-footer">
-          <RouterLink to="/">← 홈으로 돌아가기</RouterLink>
-        </div>
+          <div class="divider">
+            <div class="divider-line"></div>
+            <span class="divider-text">데모 빠른 접속</span>
+            <div class="divider-line"></div>
+          </div>
+
+          <div class="demo-btns">
+            <button class="demo-btn demo-student" type="button" :disabled="loading" @click="demoLogin('student')">
+              <span>S</span> 학생 데모
+            </button>
+            <button class="demo-btn demo-teacher" type="button" :disabled="loading" @click="demoLogin('teacher')">
+              <span>T</span> 교사 데모
+            </button>
+          </div>
+
+          <div class="lf-footer">
+            <RouterLink to="/">← 홈으로 돌아가기</RouterLink>
+          </div>
+        </template>
       </section>
     </main>
   </div>

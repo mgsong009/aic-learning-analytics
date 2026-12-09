@@ -288,8 +288,8 @@ async function submitEssay() {
   try {
     const data = await submitStudentSubmission(body)
     await startPolling(data.job_id)
-  } catch {
-    submitError.value = '제출을 저장하지 못했습니다.'
+  } catch (err) {
+    submitError.value = err?.isDemoBlocked ? err.message : '제출을 저장하지 못했습니다.'
   } finally {
     submitting.value = false
   }

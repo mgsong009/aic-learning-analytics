@@ -225,6 +225,12 @@ api.interceptors.request.use((cfg) => {
 
 let refreshPromise = null
 let sessionEnded = false
+let onSessionEnd = () => {}
+
+// Called with no arguments once the session is dropped; main.js routes to /login.
+export function setSessionEndHandler(handler) {
+  onSessionEnd = handler
+}
 
 // Drop the local session when it can no longer be refreshed. Concurrent 401s end
 // the session only once; logout() clears it synchronously before its server call.
@@ -232,7 +238,7 @@ function endSession() {
   if (sessionEnded) return
   sessionEnded = true
   useAuthStore().logout()
-  window.location.href = '/login'
+  onSessionEnd()
 }
 
 api.interceptors.response.use(

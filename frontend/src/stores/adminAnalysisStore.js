@@ -61,8 +61,8 @@ export const useAdminAnalysisStore = defineStore('adminAnalysis', {
         await this.fetchRuns()
         this.optimizedRunId = created.run_id
         await this.fetchRunDetail(created.run_id)
-      } catch {
-        this.error = 'benchmark 실행 요청에 실패했습니다.'
+      } catch (err) {
+        this.error = err?.isDemoBlocked ? err.message : 'benchmark 실행 요청에 실패했습니다.'
       } finally {
         this.starting = false
       }

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import AppSidebar from './AppSidebar.vue'
 import ExampleDataBadge from '@/components/common/ExampleDataBadge.vue'
@@ -13,6 +14,7 @@ const props = defineProps({
 })
 
 const auth = useAuthStore()
+const router = useRouter()
 const isSidebarOpen = ref(false)
 
 const roleLabel = computed(() => {
@@ -33,7 +35,7 @@ function closeSidebar() {
 
 async function handleLogout() {
   await auth.logout()
-  window.location.href = '/login'
+  router.push('/login')
 }
 </script>
 

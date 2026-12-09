@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
 const routes = [
@@ -28,7 +28,8 @@ const routes = [
 ]
 
 const router = createRouter({
-  history: createWebHistory(),
+  // The static demo (GitHub Pages) has no server-side SPA fallback, so it uses hash URLs.
+  history: import.meta.env.VITE_DEMO === 'true' ? createWebHashHistory() : createWebHistory(),
   routes,
 })
 
