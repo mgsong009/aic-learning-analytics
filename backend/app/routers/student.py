@@ -157,7 +157,8 @@ async def student_assignment_detail(
     cls = await svc.get_student_class(user["id"], db)
     asgn_result = await db.execute(select(Assignment).where(Assignment.id == assignment_id))
     asgn = asgn_result.scalar_one_or_none()
-    if not asgn:
+    # Students may only open assignments of their own class.
+    if not asgn or not cls or asgn.class_id != cls.id:
         raise HTTPException(status_code=404, detail="Assignment not found")
 
     sub_result = await db.execute(
