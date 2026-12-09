@@ -27,7 +27,10 @@ watch(() => route.params.id, (id) => {
   load()
 })
 
+let loadSeq = 0
+
 async function load() {
+  const seq = ++loadSeq
   loading.value = true
   error.value = ''
   selectedAnalytics.value = null
@@ -36,11 +39,13 @@ async function load() {
     return
   }
   try {
-    selectedAnalytics.value = await getTeacherAssignmentAnalytics(Number(route.params.id))
+    const data = await getTeacherAssignmentAnalytics(Number(route.params.id))
+    // Ignore a slower response for an assignment the user already left.
+    if (seq === loadSeq) selectedAnalytics.value = data
   } catch (err) {
-    error.value = err.response?.data?.detail || '과제별 API 데이터 대신 reference 비교 fallback을 표시합니다.'
+    if (seq === loadSeq) error.value = err.response?.data?.detail || '과제별 API 데이터 대신 reference 비교 fallback을 표시합니다.'
   } finally {
-    loading.value = false
+    if (seq === loadSeq) loading.value = false
   }
 }
 
