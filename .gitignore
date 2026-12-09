@@ -1,0 +1,22 @@
+# env/secrets
+.env
+**/.env
+!.env.example
+!**/.env.example
+
+# python
+**/.venv/
+**/__pycache__/
+**/*.pyc
+
+# node
+**/node_modules/
+**/dist/
+
+# local operation logs
+logs/
+
+# editor/os
+.vscode/
+.DS_Store
+Thumbs.db

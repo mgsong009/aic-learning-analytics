@@ -1,0 +1,10 @@
+services:
+  frontend:
+    ports:
+      - "80:80"
+  db:
+    ports:
+      - "13306:3306"
+  warehouse:
+    ports:
+      - "5433:5432"
