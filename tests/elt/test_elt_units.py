@@ -109,3 +109,63 @@ def test_format_validation_report():
     ])
     passed = ValidationReport(source_counts={}, warehouse_counts={}, failures=[])
     assert format_validation_report(passed).endswith("Validation: PASS")
+
+
+def run_main_with(monkeypatch, fake_source, fake_warehouse, report):
+    warehouses = []
+
+    def connect_warehouse():
+        warehouses.append(fake_warehouse())
+        return warehouses[-1]
+
+    monkeypatch.setattr(elt, "connect_source", lambda: fake_source({}))
+    monkeypatch.setattr(elt, "connect_warehouse", connect_warehouse)
+    monkeypatch.setattr(elt, "create_schema", lambda warehouse: None)
+    monkeypatch.setattr(elt, "load_raw", lambda source, warehouse: {"raw_users": 1})
+    monkeypatch.setattr(elt, "transform", lambda warehouse: None)
+    monkeypatch.setattr(elt, "collect_validation_report", lambda source, warehouse: report)
+    return warehouses
+
+
+def history_statuses(warehouse):
+    return [
+        params["status"]
+        for sql, params in warehouse.executed
+        if "INSERT INTO elt_run_history" in sql
+    ]
+
+
+def test_main_commits_load_and_history_when_validation_passes(
+    monkeypatch, fake_source, fake_warehouse
+):
+    report = ValidationReport(source_counts={}, warehouse_counts={}, failures=[])
+    warehouses = run_main_with(monkeypatch, fake_source, fake_warehouse, report)
+
+    elt.main()
+
+    assert len(warehouses) == 1
+    assert (warehouses[0].commits, warehouses[0].rollbacks) == (1, 0)
+    assert history_statuses(warehouses[0]) == ["success"]
+
+
+def test_main_rolls_back_load_when_validation_fails(monkeypatch, fake_source, fake_warehouse):
+    report = ValidationReport(
+        source_counts={"users": 2},
+        warehouse_counts={"raw_users": 1},
+        failures=[ValidationIssue("users->raw_users", "source=2, warehouse=1")],
+    )
+    warehouses = run_main_with(monkeypatch, fake_source, fake_warehouse, report)
+
+    with pytest.raises(RuntimeError, match="ELT validation failed"):
+        elt.main()
+
+    load, history = warehouses
+    assert (load.commits, load.rollbacks) == (0, 1)
+    assert history_statuses(load) == []
+    assert history.commits == 1
+    assert history_statuses(history) == ["failed"]
+    params = [p for sql, p in history.executed if "INSERT INTO elt_run_history" in sql][0]
+    assert params["error_message"] == "ELT validation failed."
+    assert params["validation_failures"].obj == [
+        {"check_name": "users->raw_users", "message": "source=2, warehouse=1"}
+    ]

@@ -929,18 +929,10 @@ def main() -> None:
             )
 
             if not report.passed:
-                error_message = "ELT validation failed."
-                insert_elt_run_history(
-                    warehouse,
-                    started_at=started_at,
-                    status="failed",
-                    raw_loaded_counts=raw_counts,
-                    report=report,
-                    error_message=error_message,
-                )
-                history_recorded = True
-                warehouse.commit()
-                raise RuntimeError(error_message)
+                # Do not publish data that failed validation: discard the raw/stg/mart
+                # changes. The failed run is recorded in its own transaction below.
+                warehouse.rollback()
+                raise RuntimeError("ELT validation failed.")
 
             insert_elt_run_history(
                 warehouse,
