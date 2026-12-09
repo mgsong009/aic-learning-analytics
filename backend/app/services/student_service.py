@@ -2,7 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from typing import Optional
 from app.models.db_models import (
-    User, Class, ClassEnrollment, Assignment, Submission, Metric, TeacherFeedback
+    Class, ClassEnrollment, Assignment, Submission, Metric, TeacherFeedback
 )
 
 

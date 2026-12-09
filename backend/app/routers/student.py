@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.database import get_db
 from app.dependencies import require_role
-from app.models.db_models import User, Assignment, Submission, Metric, TeacherFeedback
+from app.models.db_models import Assignment, Submission, Metric
 from app.services import student_service as svc
 
 router = APIRouter()
@@ -24,7 +24,7 @@ async def student_dashboard(user: dict = Depends(student_only), db: AsyncSession
     latest_metrics = {}
     prev_metrics = {}
 
-    for i, (sub, asgn, m) in enumerate(rows):
+    for i, (_sub, asgn, m) in enumerate(rows):
         label = f"A{i+1}"
         avg_row = class_avgs.get(asgn.id)
         trend.append({
@@ -183,7 +183,7 @@ async def student_growth(user: dict = Depends(student_only), db: AsyncSession = 
 
     assignments = []
     class_avg_trend = []
-    for i, (sub, asgn, m) in enumerate(rows):
+    for i, (_sub, asgn, m) in enumerate(rows):
         label = f"A{i+1}"
         assignments.append({
             "assignment_id": asgn.id, "label": label, "title": asgn.title,

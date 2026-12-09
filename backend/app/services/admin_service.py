@@ -4,7 +4,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.db_models import (
     AnalysisJob,
     AnalysisRun,
-    Assignment,
     Class,
     ClassEnrollment,
     Metric,
@@ -28,7 +27,6 @@ async def get_admin_dashboard_stats(db: AsyncSession) -> dict:
     avg_students_per_class = round(enrollment_count / class_count, 1) if class_count else 0.0
 
     # Assignments and submissions
-    assignment_count = (await db.execute(select(func.count(Assignment.id)))).scalar_one()
     submission_count = (await db.execute(select(func.count(Submission.id)))).scalar_one()
     analyzed_count = (await db.execute(
         select(func.count(Metric.id)).where(Metric.aic_score.isnot(None))

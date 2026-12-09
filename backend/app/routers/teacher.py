@@ -26,7 +26,7 @@ async def teacher_dashboard(user: dict = Depends(teacher_only), db: AsyncSession
     top_students = []
     pi_scores, ui_scores, oi_scores, aic_scores = [], [], [], []
 
-    for student, sub, m in rows:
+    for student, _sub, m in rows:
         aic = m.aic_score if m else None
         pi = m.pi_score if m else None
         ui = m.ui_score if m else None
@@ -110,7 +110,7 @@ async def teacher_students(
     rows = await svc.get_all_student_latest_metrics(cls.id, db)
     submission_counts = await svc.get_submission_counts_for_class(cls.id, db)
     students = []
-    for student, sub, m in rows:
+    for student, _sub, m in rows:
         aic = m.aic_score if m else None
         st = svc._status(aic)
         if search and search.lower() not in student.name.lower() and search not in student.user_id_str:
@@ -319,7 +319,7 @@ async def teacher_advanced_analytics(user: dict = Depends(teacher_only), db: Asy
     stats_rows = await svc.get_class_analyzed_metric_rows(cls.id, db)
 
     scatter_data = []
-    for student, sub, m in rows:
+    for student, _sub, m in rows:
         if m:
             scatter_data.append({
                 "student_id": student.id, "name": student.name,
