@@ -266,41 +266,53 @@ def _confidence_interval(
     }
 
 
+# Two-sided 95% critical values of Student's t for small degrees of freedom.
+_T_CRITICAL_95_TABLE = {
+    1: 12.706,
+    2: 4.303,
+    3: 3.182,
+    4: 2.776,
+    5: 2.571,
+    6: 2.447,
+    7: 2.365,
+    8: 2.306,
+    9: 2.262,
+    10: 2.228,
+    11: 2.201,
+    12: 2.179,
+    13: 2.16,
+    14: 2.145,
+    15: 2.131,
+    16: 2.12,
+    17: 2.11,
+    18: 2.101,
+    19: 2.093,
+    20: 2.086,
+    21: 2.08,
+    22: 2.074,
+    23: 2.069,
+    24: 2.064,
+    25: 2.06,
+    26: 2.056,
+    27: 2.052,
+    28: 2.048,
+    29: 2.045,
+    30: 2.042,
+}
+
+# Coefficients of the A&S 26.7.5 expansion around the standard normal 97.5% quantile.
+_Z_975 = 1.959963984540054
+_T_SERIES_G1 = (_Z_975**3 + _Z_975) / 4
+_T_SERIES_G2 = (5 * _Z_975**5 + 16 * _Z_975**3 + 3 * _Z_975) / 96
+_T_SERIES_G3 = (3 * _Z_975**7 + 19 * _Z_975**5 + 17 * _Z_975**3 - 15 * _Z_975) / 384
+_T_SERIES_G4 = (
+    79 * _Z_975**9 + 776 * _Z_975**7 + 1482 * _Z_975**5 - 1920 * _Z_975**3 - 945 * _Z_975
+) / 92160
+
+
 def _t_critical_95(df: int) -> float:
-    table = {
-        1: 12.706,
-        2: 4.303,
-        3: 3.182,
-        4: 2.776,
-        5: 2.571,
-        6: 2.447,
-        7: 2.365,
-        8: 2.306,
-        9: 2.262,
-        10: 2.228,
-        11: 2.201,
-        12: 2.179,
-        13: 2.16,
-        14: 2.145,
-        15: 2.131,
-        16: 2.12,
-        17: 2.11,
-        18: 2.101,
-        19: 2.093,
-        20: 2.086,
-        21: 2.08,
-        22: 2.074,
-        23: 2.069,
-        24: 2.064,
-        25: 2.06,
-        26: 2.056,
-        27: 2.052,
-        28: 2.048,
-        29: 2.045,
-        30: 2.042,
-    }
-    if df in table:
-        return table[df]
+    if df in _T_CRITICAL_95_TABLE:
+        return _T_CRITICAL_95_TABLE[df]
     return _t_quantile_975_series(df)
 
 
@@ -310,12 +322,13 @@ def _t_quantile_975_series(df: int) -> float:
     Cornish-Fisher style expansion around the normal quantile; the absolute error
     is below 1e-6 for df > 30 and the value converges to 1.95996 as df -> infinity.
     """
-    x = 1.959963984540054  # standard normal 97.5% quantile
-    g1 = (x**3 + x) / 4
-    g2 = (5 * x**5 + 16 * x**3 + 3 * x) / 96
-    g3 = (3 * x**7 + 19 * x**5 + 17 * x**3 - 15 * x) / 384
-    g4 = (79 * x**9 + 776 * x**7 + 1482 * x**5 - 1920 * x**3 - 945 * x) / 92160
-    return x + g1 / df + g2 / df**2 + g3 / df**3 + g4 / df**4
+    return (
+        _Z_975
+        + _T_SERIES_G1 / df
+        + _T_SERIES_G2 / df**2
+        + _T_SERIES_G3 / df**3
+        + _T_SERIES_G4 / df**4
+    )
 
 
 def _detect_anomalies(
