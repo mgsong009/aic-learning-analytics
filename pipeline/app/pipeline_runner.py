@@ -50,7 +50,16 @@ def preload_model():
         try:
             preferred_backend.fit(["warmup text for initialization"])
             _backend = preferred_backend
-            print("[pipeline] Embedding backend initialized: sbert", flush=True)
+            # EmbeddingBackend.fit() falls back to TF-IDF on its own when SBERT cannot be
+            # loaded, so report the backend it actually ended up with.
+            if preferred_backend.kind == "sbert":
+                print("[pipeline] Embedding backend initialized: sbert", flush=True)
+            else:
+                print(
+                    f"[pipeline] Embedding fallback activated: {preferred_backend.kind} "
+                    "(SBERT could not be loaded)",
+                    flush=True,
+                )
         except Exception as exc:
             fallback_backend = EmbeddingBackend(prefer="tfidf")
             fallback_backend.fit(["warmup text for initialization"])

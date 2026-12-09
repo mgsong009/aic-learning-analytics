@@ -188,3 +188,15 @@ def test_batch_cli_writes_all_outputs(tmp_path, rated):
         assert metadata["n_rated"] == 0
         assert weights == [0.3333, 0.3333, 0.3333]
         assert metadata["validation"]["AIC"]["pearson"] is None
+
+
+def test_preload_reports_the_backend_actually_used(capsys):
+    import app.pipeline_runner as runner
+
+    runner._backend = None
+    runner.preload_model()
+
+    out = capsys.readouterr().out
+    assert runner._backend.kind == "tfidf"
+    assert "Embedding fallback activated: tfidf" in out
+    assert "initialized: sbert" not in out
