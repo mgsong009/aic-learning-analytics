@@ -9,6 +9,7 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 import ExampleDataBadge from '@/components/common/ExampleDataBadge.vue'
 import { referenceStudentDetail } from './teacherReferenceData'
 import { scoreColor, scoreTone } from '@/utils/score'
+import { hasItems, mergeLive, pickLive } from '@/utils/reference'
 
 const route = useRoute()
 const router = useRouter()
@@ -23,29 +24,37 @@ const selectedAssignmentId = ref('')
 
 onMounted(load)
 
-const displayDetail = computed(() => detail.value || referenceStudentDetail)
+// Each part picks the API value or reference (example) data; its badge flag below
+// comes from that same pick.
+const page = computed(() => pickLive(detail.value, referenceStudentDetail))
+const displayDetail = computed(() => page.value.value)
+const metricsPick = computed(() => mergeLive(detail.value?.latest_metrics, referenceStudentDetail.latest_metrics))
+const assignmentsPick = computed(() => pickLive(detail.value?.assignments, referenceStudentDetail.assignments, hasItems))
+const previousFeedbackPick = computed(() => pickLive(detail.value?.previous_feedback, referenceStudentDetail.previous_feedback))
+const weakMetricsPick = computed(() => pickLive(detail.value?.weak_metrics, referenceStudentDetail.weak_metrics, hasItems))
+const classAvgPick = computed(() => pickLive(detail.value?.class_avg, referenceStudentDetail.class_avg))
+const rank = computed(() => pickLive(detail.value?.rank, referenceStudentDetail.rank))
+const totalStudents = computed(() => pickLive(detail.value?.total_students, referenceStudentDetail.total_students))
+
 const student = computed(() => displayDetail.value.student || referenceStudentDetail.student)
-const metrics = computed(() => ({ ...referenceStudentDetail.latest_metrics, ...(displayDetail.value.latest_metrics || {}) }))
-const assignments = computed(() => displayDetail.value.assignments?.length ? displayDetail.value.assignments : referenceStudentDetail.assignments)
+const metrics = computed(() => metricsPick.value.value)
+const assignments = computed(() => assignmentsPick.value.value)
 const selectedAssignment = computed(() => assignments.value.find((assignment) => String(assignment.id) === String(selectedAssignmentId.value)) || assignments.value[0])
-const previousFeedback = computed(() => displayDetail.value.previous_feedback || referenceStudentDetail.previous_feedback)
-const weakMetrics = computed(() => displayDetail.value.weak_metrics?.length ? displayDetail.value.weak_metrics : referenceStudentDetail.weak_metrics)
-const classAvg = computed(() => displayDetail.value.class_avg || referenceStudentDetail.class_avg)
-// Which parts are filled from reference data because the API has no value for them.
-const example = computed(() => {
-  const live = detail.value
-  const liveMetrics = live?.latest_metrics || {}
-  return {
-    page: !live,
-    metrics: !live || ['aic', 'pi', 'ui', 'oi'].some((key) => liveMetrics[key] == null),
-    topic: liveMetrics.topic == null,
-    weakMetrics: !live?.weak_metrics?.length,
-    rank: !live?.rank || !live?.total_students,
-    classAvg: !live?.class_avg,
-    assignments: !live?.assignments?.length,
-    previousFeedback: !live?.previous_feedback,
-  }
-})
+const previousFeedback = computed(() => previousFeedbackPick.value.value)
+const weakMetrics = computed(() => weakMetricsPick.value.value)
+const classAvg = computed(() => classAvgPick.value.value)
+// A score is example data when it came from the reference or has no value.
+const isExampleScore = (key) => metricsPick.value.exampleKeys.has(key) || metrics.value[key] == null
+const example = computed(() => ({
+  page: page.value.example,
+  metrics: ['aic', 'pi', 'ui', 'oi'].some(isExampleScore),
+  topic: isExampleScore('topic'),
+  weakMetrics: weakMetricsPick.value.example,
+  rank: rank.value.example || totalStudents.value.example,
+  classAvg: classAvgPick.value.example,
+  assignments: assignmentsPick.value.example,
+  previousFeedback: previousFeedbackPick.value.example,
+}))
 const feedbackPlaceholder = `예: ${referenceStudentDetail.teacher_feedback.content}`
 const canSaveFeedback = computed(() => Boolean(selectedAssignmentId.value) && Boolean(feedbackText.value.trim()) && !saving.value && Boolean(detail.value))
 
@@ -152,7 +161,7 @@ const weaknessCards = computed(() => [
           <div class="sp-aic-label">AIC Score</div>
           <strong class="sp-aic-val">{{ metrics.aic ?? '-' }}</strong>
           <span class="growth-text">↑ +5 (A4→A5) <ExampleDataBadge title="고정된 예시 값입니다." /></span>
-          <span class="rank-text">상위 25% · {{ displayDetail.rank || 7 }}위/{{ displayDetail.total_students || 28 }}명 <ExampleDataBadge v-if="example.rank" title="순위는 API에 없어 예시 값입니다." /></span>
+          <span class="rank-text">상위 25% · {{ rank.value }}위/{{ totalStudents.value }}명 <ExampleDataBadge v-if="example.rank" title="순위는 API에 없어 예시 값입니다." /></span>
         </div>
       </section>
 

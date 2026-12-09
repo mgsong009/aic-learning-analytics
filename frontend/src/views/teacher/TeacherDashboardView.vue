@@ -8,6 +8,7 @@ import ExampleDataBadge from '@/components/common/ExampleDataBadge.vue'
 import ChartCanvas from '@/components/charts/ChartCanvas.vue'
 import { referenceActivities, referenceDashboard } from './teacherReferenceData'
 import { scoreColor } from '@/utils/score'
+import { hasItems, mergeLive, pickLive } from '@/utils/reference'
 
 const router = useRouter()
 const teacherStore = useTeacherStore()
@@ -15,39 +16,51 @@ const loading = ref(true)
 const error = ref('')
 
 const distributionLabels = ['30-40', '40-50', '50-60', '60-70', '70-80', '80-90', '90+']
-const liveDashboard = computed(() => teacherStore.dashboard)
-const hasLiveData = computed(() => {
-  const data = liveDashboard.value
+// The API dashboard is used only when it has any class data; otherwise the whole page
+// shows the reference dashboard. Each part below then picks live or reference data,
+// and its example-data badge comes from that same pick.
+function isLiveDashboard(data) {
   if (!data) return false
   return data.trend?.length || data.risk_students?.length || data.top_students?.length || data.aic_distribution?.some((count) => count > 0)
-})
-const dashboard = computed(() => (hasLiveData.value ? liveDashboard.value : referenceDashboard))
+}
+const page = computed(() => pickLive(teacherStore.dashboard, referenceDashboard, isLiveDashboard))
+const dashboard = computed(() => page.value.value)
+// Fields of the API dashboard; empty while the page shows reference data.
+const liveFields = computed(() => (page.value.example ? {} : page.value.value))
 const cls = computed(() => dashboard.value.cls || referenceDashboard.cls)
-const classAvg = computed(() => ({ ...referenceDashboard.class_avg, ...(dashboard.value.class_avg || {}) }))
-const riskStudents = computed(() => dashboard.value.risk_students?.length ? dashboard.value.risk_students : referenceDashboard.risk_students)
-const topStudents = computed(() => {
-  const source = dashboard.value.top_students?.length ? dashboard.value.top_students : referenceDashboard.top_students
-  return [...source]
-    .filter((student) => student.aic != null)
-    .sort((a, b) => Number(b.aic || 0) - Number(a.aic || 0))
-    .slice(0, 5)
-})
-const distribution = computed(() => dashboard.value.aic_distribution?.length ? dashboard.value.aic_distribution : referenceDashboard.aic_distribution)
-const trend = computed(() => dashboard.value.trend?.length ? dashboard.value.trend : referenceDashboard.trend)
-const analyzedCount = computed(() => dashboard.value.analyzed_count || cls.value.analyzed_count || 25)
 
-// Which parts of the page are showing reference (example) values instead of API data.
-const live = computed(() => (hasLiveData.value ? liveDashboard.value : null))
+const classCode = computed(() => pickLive(liveFields.value.cls?.code, referenceDashboard.cls.code))
+const studentCount = computed(() => pickLive(liveFields.value.cls?.student_count, referenceDashboard.cls.student_count))
+const analyzed = computed(() => pickLive(liveFields.value.analyzed_count || liveFields.value.cls?.analyzed_count, referenceDashboard.analyzed_count))
+const classAvgPick = computed(() => mergeLive(liveFields.value.class_avg, referenceDashboard.class_avg))
+const riskPick = computed(() => pickLive(liveFields.value.risk_students, referenceDashboard.risk_students, hasItems))
+const topPick = computed(() => pickLive(liveFields.value.top_students, referenceDashboard.top_students, hasItems))
+const distributionPick = computed(() => pickLive(liveFields.value.aic_distribution, referenceDashboard.aic_distribution, hasItems))
+const trendPick = computed(() => pickLive(liveFields.value.trend, referenceDashboard.trend, hasItems))
+
+const classAvg = computed(() => classAvgPick.value.value)
+const riskStudents = computed(() => riskPick.value.value)
+const topStudents = computed(() => [...topPick.value.value]
+  .filter((student) => student.aic != null)
+  .sort((a, b) => Number(b.aic || 0) - Number(a.aic || 0))
+  .slice(0, 5))
+const distribution = computed(() => distributionPick.value.value)
+const trend = computed(() => trendPick.value.value)
+const analyzedCount = computed(() => analyzed.value.value)
+
+// A class average is example data when it came from the reference or has no value.
+const isExampleAvg = (key) => classAvgPick.value.exampleKeys.has(key) || classAvg.value[key] == null
 const example = computed(() => ({
-  summary: !live.value?.cls?.code || !live.value?.cls?.student_count || !(live.value?.analyzed_count || live.value?.cls?.analyzed_count),
-  classAvg: !live.value || live.value.class_avg?.aic == null,
-  topic: live.value?.class_avg?.topic == null,
-  riskStudents: !live.value?.risk_students?.length,
-  topStudents: !live.value?.top_students?.length,
-  distribution: !live.value?.aic_distribution?.length,
-  trend: !live.value?.trend?.length,
+  page: page.value.example,
+  summary: classCode.value.example || studentCount.value.example || analyzed.value.example,
+  classAvg: ['aic', 'pi', 'ui', 'oi'].some(isExampleAvg),
+  topic: isExampleAvg('topic'),
+  riskStudents: riskPick.value.example,
+  topStudents: topPick.value.example,
+  distribution: distributionPick.value.example,
+  trend: trendPick.value.example,
   // The API sends no quartiles; the bands are then derived from the class average.
-  trendBands: !live.value?.trend?.length || live.value.trend.some((point) => point.top == null || point.bottom == null),
+  trendBands: trend.value.some((point) => point.top == null || point.bottom == null),
 }))
 
 onMounted(loadDashboard)
@@ -135,15 +148,15 @@ const metricItems = computed(() => [
       <section class="class-summary">
         <div>
           <div class="cs-label">현재 수업 <ExampleDataBadge v-if="example.summary" /></div>
-          <div class="cs-class">{{ cls.code || 'CS101' }} · {{ cls.name || '컴퓨터과학 개론' }}</div>
+          <div class="cs-class">{{ classCode.value }} · {{ cls.name || '컴퓨터과학 개론' }}</div>
           <div class="cs-meta">Assignment #5 분석 완료 · 최종 업데이트: 오늘 <ExampleDataBadge title="고정 문구입니다." /></div>
           <div class="cs-tags">
             <span>Teacher View</span>
-            <span>분석 완료 {{ analyzedCount }}/{{ cls.student_count || 28 }}</span>
+            <span>분석 완료 {{ analyzedCount }}/{{ studentCount.value }}</span>
           </div>
         </div>
         <div class="cs-stats">
-          <div class="cs-stat"><strong>{{ cls.student_count || 28 }}</strong><span>전체 학생</span></div>
+          <div class="cs-stat"><strong>{{ studentCount.value }}</strong><span>전체 학생</span></div>
           <div class="cs-stat success"><strong>{{ analyzedCount }}</strong><span>분석 완료</span></div>
           <div class="cs-stat warning"><strong>{{ dashboard.risk_count ?? 4 }}</strong><span>위험 학생</span></div>
           <div class="cs-stat"><strong>{{ classAvg.aic ?? '-' }}</strong><span>반 평균 AIC</span></div>
@@ -169,7 +182,7 @@ const metricItems = computed(() => [
         </article>
         <article class="kpi-card animate-fade-in-up risk-kpi">
           <div class="kpi-header"><div class="kpi-icon danger">!</div><span class="kpi-change down">주의</span></div>
-          <div class="kpi-value danger-text">{{ dashboard.risk_count ?? riskStudents.length }}</div><div class="kpi-label">위험군 학생 수 <ExampleDataBadge v-if="!live" /></div>
+          <div class="kpi-value danger-text">{{ dashboard.risk_count ?? riskStudents.length }}</div><div class="kpi-label">위험군 학생 수 <ExampleDataBadge v-if="example.page" /></div>
         </article>
       </div>
 

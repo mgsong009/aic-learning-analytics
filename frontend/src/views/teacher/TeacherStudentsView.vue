@@ -6,6 +6,7 @@ import AppLayout from '@/components/layout/AppLayout.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import ExampleDataBadge from '@/components/common/ExampleDataBadge.vue'
 import { referenceStudents } from './teacherReferenceData'
+import { hasItems, pickLive } from '@/utils/reference'
 import { scoreColor, scoreTone } from '@/utils/score'
 
 const router = useRouter()
@@ -34,13 +35,17 @@ const fallbackRows = computed(() => {
   next.sort((a, b) => filters.value.sort === 'aic_asc' ? a.aic - b.aic : b.aic - a.aic)
   return next
 })
-const displayRows = computed(() => rows.value.length ? rows.value : fallbackRows.value.slice((page.value - 1) * perPage.value, page.value * perPage.value))
-const displayTotal = computed(() => rows.value.length ? total.value : fallbackRows.value.length)
+// No rows from the API (error or empty result) -> the reference list is shown.
+const listPick = computed(() => pickLive(rows.value, fallbackRows.value, hasItems))
+const usingExample = computed(() => listPick.value.example)
+// API rows are already one page; the reference list is paged here.
+const displayRows = computed(() => usingExample.value
+  ? listPick.value.value.slice((page.value - 1) * perPage.value, page.value * perPage.value)
+  : listPick.value.value)
+const displayTotal = computed(() => usingExample.value ? listPick.value.value.length : total.value)
 const totalPages = computed(() => Math.max(1, Math.ceil(displayTotal.value / perPage.value)))
 const pageStart = computed(() => displayTotal.value ? (page.value - 1) * perPage.value + 1 : 0)
 const pageEnd = computed(() => Math.min(page.value * perPage.value, displayTotal.value))
-// No rows from the API (error or empty result) -> the reference list is shown.
-const usingExample = computed(() => !rows.value.length)
 const summary = computed(() => {
   const source = usingExample.value ? referenceStudents : rows.value
   return {

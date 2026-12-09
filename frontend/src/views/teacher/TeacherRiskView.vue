@@ -7,6 +7,7 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 import ExampleDataBadge from '@/components/common/ExampleDataBadge.vue'
 import ChartCanvas from '@/components/charts/ChartCanvas.vue'
 import { referenceStudents, referenceDashboard } from './teacherReferenceData'
+import { hasItems, pickLive } from '@/utils/reference'
 
 const router = useRouter()
 const loading = ref(true)
@@ -20,18 +21,19 @@ async function loadRiskStudents() {
   error.value = ''
   try {
     const data = await getTeacherRiskStudents()
-    riskStudents.value = data.length ? data : referenceDashboard.risk_students
+    riskStudents.value = data
   } catch (err) {
-    riskStudents.value = referenceDashboard.risk_students
+    riskStudents.value = []
     error.value = err.response?.data?.detail || 'API 데이터 대신 reference 위험군 fallback을 표시합니다.'
   } finally {
     loading.value = false
   }
 }
 
-const displayedStudents = computed(() => riskStudents.value.length ? riskStudents.value : referenceDashboard.risk_students)
-// True when the risk list comes from reference data (API error or no risk students).
-const usingExample = computed(() => displayedStudents.value === referenceDashboard.risk_students)
+// The reference list is shown when the API fails or returns no risk students.
+const riskPick = computed(() => pickLive(riskStudents.value, referenceDashboard.risk_students, hasItems))
+const displayedStudents = computed(() => riskPick.value.value)
+const usingExample = computed(() => riskPick.value.example)
 const dependencyNote = 'AI 의존도는 측정값이 아니라 AIC로 계산한 예시 지표입니다 (92 - AIC × 0.45).'
 const classAverage = computed(() => referenceDashboard.class_avg)
 
