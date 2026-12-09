@@ -21,8 +21,12 @@ export const useAuthStore = defineStore('auth', {
     },
     async logout() {
       try {
-        await api.post('/auth/logout')
+        // skipAuthRefresh: a 401 here must not start (or wait on) a token refresh.
+        await api.post('/auth/logout', null, { skipAuthRefresh: true })
       } catch {}
+      this.clearSession()
+    },
+    clearSession() {
       this.accessToken = null
       this.user = null
     },

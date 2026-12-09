@@ -225,6 +225,13 @@ api.interceptors.request.use((cfg) => {
 
 let refreshPromise = null
 
+// Drop the local session without calling the server. Used when the session can
+// no longer be refreshed, so no further authenticated request is awaited.
+function endSession() {
+  useAuthStore().clearSession()
+  window.location.href = '/login'
+}
+
 api.interceptors.response.use(
   (r) => r,
   async (err) => {
@@ -233,11 +240,13 @@ api.interceptors.response.use(
     }
 
     const original = err.config || {}
-    const isRefreshRequest = (original.url || '').includes('/auth/refresh')
-    if (original._retry || isRefreshRequest) {
-      const auth = useAuthStore()
-      await auth.logout()
-      window.location.href = '/login'
+    // Auth endpoints (login, refresh, logout) never trigger a refresh themselves.
+    const isAuthRequest = (original.url || '').startsWith('/auth/')
+    if (original.skipAuthRefresh || isAuthRequest) {
+      return Promise.reject(err)
+    }
+    if (original._retry) {
+      endSession()
       return Promise.reject(err)
     }
 
@@ -260,9 +269,7 @@ api.interceptors.response.use(
       }
       return api(retryConfig)
     } catch (refreshErr) {
-      const auth = useAuthStore()
-      await auth.logout()
-      window.location.href = '/login'
+      endSession()
       return Promise.reject(refreshErr)
     }
   }
