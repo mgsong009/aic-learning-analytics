@@ -155,10 +155,14 @@ async def student_assignment_detail(
     db: AsyncSession = Depends(get_db),
 ):
     cls = await svc.get_student_class(user["id"], db)
-    asgn_result = await db.execute(select(Assignment).where(Assignment.id == assignment_id))
-    asgn = asgn_result.scalar_one_or_none()
+    if not cls:
+        raise HTTPException(status_code=404, detail="Assignment not found")
     # Students may only open assignments of their own class.
-    if not asgn or not cls or asgn.class_id != cls.id:
+    asgn_result = await db.execute(
+        select(Assignment).where(Assignment.id == assignment_id, Assignment.class_id == cls.id)
+    )
+    asgn = asgn_result.scalar_one_or_none()
+    if not asgn:
         raise HTTPException(status_code=404, detail="Assignment not found")
 
     sub_result = await db.execute(
@@ -173,7 +177,7 @@ async def student_assignment_detail(
         m_result = await db.execute(select(Metric).where(Metric.submission_id == sub.id))
         m = m_result.scalar_one_or_none()
 
-    class_avgs = await svc.get_class_avg_per_assignment(asgn.class_id, db) if cls else {}
+    class_avgs = await svc.get_class_avg_per_assignment(cls.id, db)
     avg_row = class_avgs.get(assignment_id)
 
     return {
