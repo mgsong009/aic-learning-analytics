@@ -1,7 +1,7 @@
 # AIC Index 계산 - 설계 문서 완전 준수 버전
 # 주요 수정: PI 가중치(0.4:0.3:0.3), TopicScore 복원, Spearman+CI, 메타데이터 강화
 
-import os, re, json, argparse, datetime, warnings, time
+import re, json, argparse, datetime, warnings, time
 import numpy as np
 import pandas as pd
 from pathlib import Path
@@ -52,14 +52,8 @@ def count_sentences(text: str) -> int:
     parts = re.split(r"[.!?]+", text)
     return max(1, sum(1 for p in parts if p.strip()))
 
-def minmax_norm(s: pd.Series, robust=False, percentile=(1, 99)) -> pd.Series:
-    """
-    Min-Max 정규화 (0-1)
-    
-    Args:
-        robust: True면 percentile 기반 (이상치 견고)
-        percentile: robust=True일 때 사용할 백분위수
-    """
+def minmax_norm(s: pd.Series) -> pd.Series:
+    """Min-Max 정규화 (0-1)"""
     s = s.astype(float)
     
     # NaN/Inf 필터링
@@ -67,16 +61,13 @@ def minmax_norm(s: pd.Series, robust=False, percentile=(1, 99)) -> pd.Series:
     if not valid_mask.any():
         return pd.Series([0.0]*len(s), index=s.index)
     
-    if robust:
-        mn, mx = np.percentile(s[valid_mask], percentile)
-    else:
-        mn, mx = s[valid_mask].min(), s[valid_mask].max()
+    mn, mx = s[valid_mask].min(), s[valid_mask].max()
     
     if pd.isna(mn) or pd.isna(mx) or mx - mn < 1e-10:
         return pd.Series([0.0]*len(s), index=s.index)
     
     normalized = (s - mn) / (mx - mn)
-    normalized = np.clip(normalized, 0, 1)  # robust 모드에서 범위 초과 방지
+    normalized = np.clip(normalized, 0, 1)
     normalized = normalized.fillna(0.0)
     return normalized
 
@@ -450,7 +441,7 @@ def compute_UI_OI(df: pd.DataFrame, backend: EmbeddingBackend, cfg) -> pd.DataFr
     course_centroid = {}
     for c, idx in course2idx.items():
         if len(idx) >= min_course_samples:
-            sub = E_before[idx] if backend.kind == "sbert" else E_before[idx]
+            sub = E_before[idx]
             cen = backend.centroid(sub)
             if cen is not None:
                 course_centroid[c] = cen
@@ -719,7 +710,7 @@ def main(args):
         
         # ===== Step 3: PI 계산 =====
         t0 = time.time()
-        print(f"\n[Step 3] PI (Participation Index) 계산 중...")
+        print("\n[Step 3] PI (Participation Index) 계산 중...")
         
         keywords = cfg["pi"]["critical_keywords"]
         pi_weights = cfg["pi"].get("weights", [0.4, 0.3, 0.3])
@@ -733,7 +724,7 @@ def main(args):
         
         # ===== Step 4: UI/OI 계산 =====
         t0 = time.time()
-        print(f"\n[Step 4] UI/OI (Uniqueness & Originality Index) 계산 중...")
+        print("\n[Step 4] UI/OI (Uniqueness & Originality Index) 계산 중...")
         
         backend = EmbeddingBackend(
             prefer=cfg["backend"]["prefer"],
@@ -756,7 +747,7 @@ def main(args):
         
         # ===== Step 5: 가중치 학습 & AIC 계산 =====
         t0 = time.time()
-        print(f"\n[Step 5] 가중치 학습 및 AIC 계산 중...")
+        print("\n[Step 5] 가중치 학습 및 AIC 계산 중...")
         
         df, weights = fit_weights_and_aic(df, cfg)
         
@@ -768,7 +759,7 @@ def main(args):
         
         # ===== Step 6: 타당성 검증 =====
         t0 = time.time()
-        print(f"\n[Step 6] 타당성 검증 (상관 분석) 중...")
+        print("\n[Step 6] 타당성 검증 (상관 분석) 중...")
         
         val = validate(df)
         
@@ -787,7 +778,7 @@ def main(args):
         
         # ===== Step 7: 결과 저장 =====
         t0 = time.time()
-        print(f"\n[Step 7] 결과 저장 중...")
+        print("\n[Step 7] 결과 저장 중...")
         
         ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         
@@ -908,7 +899,7 @@ def main(args):
         
         timing["save"] = time.time() - t0
         print(f"[Step 7] ✓ 결과 저장 완료 ({timing['save']:.2f}초)")
-        print(f"\n출력 파일:")
+        print("\n출력 파일:")
         print(f"  - CSV: {out_csv}")
         print(f"  - TXT: {out_txt}")
         print(f"  - JSON: {out_json}")
