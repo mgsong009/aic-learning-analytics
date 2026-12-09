@@ -75,35 +75,34 @@ const promptCount = computed(() => {
 const aicScore = computed(() => resultMetrics.value?.aic ?? null)
 const grade = computed(() => studentGrade(aicScore.value))
 const aiStructurePct = computed(() => Math.max(25, 100 - revisionPct.value))
-const revisionPct = computed(() => {
-  const distance = Number(resultMetrics.value?.ui_distance)
-  if (Number.isFinite(distance) && distance > 0) return clamp(Math.round(distance * 100), 10, 90)
+// Each contribution percentage falls back to a fixed example value (34 / 48 / 60)
+// when the metrics it is derived from are missing, e.g. before analysis finishes.
+const revision = computed(() => {
+  const distance = toScore(resultMetrics.value?.ui_distance)
+  if (distance != null && distance > 0) return { pct: clamp(Math.round(distance * 100), 10, 90), example: false }
   const ui = toScore(resultMetrics.value?.ui)
-  if (ui != null) return clamp(Math.round(ui / 2), 12, 70)
-  return 34
+  if (ui != null) return { pct: clamp(Math.round(ui / 2), 12, 70), example: false }
+  return { pct: 34, example: true }
 })
-const meaningStudentPct = computed(() => {
+const meaningStudent = computed(() => {
   const value = toScore(resultMetrics.value?.ui)
-  if (value != null) return clamp(Math.round(value * 0.7), 20, 80)
-  return 48
+  if (value != null) return { pct: clamp(Math.round(value * 0.7), 20, 80), example: false }
+  return { pct: 48, example: true }
 })
-const newInfoPct = computed(() => {
-  const ratio = Number(resultMetrics.value?.ui_newinfo_ratio)
-  if (Number.isFinite(ratio) && ratio > 0) return clamp(Math.round(ratio * 100), 5, 95)
+const newInfo = computed(() => {
+  const ratio = toScore(resultMetrics.value?.ui_newinfo_ratio)
+  if (ratio != null && ratio > 0) return { pct: clamp(Math.round(ratio * 100), 5, 95), example: false }
   const oi = toScore(resultMetrics.value?.oi)
-  if (oi != null) return clamp(Math.round(oi * 0.8), 20, 90)
-  return 60
+  if (oi != null) return { pct: clamp(Math.round(oi * 0.8), 20, 90), example: false }
+  return { pct: 60, example: true }
 })
-// The percentages above fall back to fixed example values (34 / 48 / 60) when the
-// metrics they are derived from are missing, e.g. before analysis finishes.
-const hasNumber = (value) => toScore(value) != null
-const contribExample = computed(() => {
-  const m = resultMetrics.value || {}
-  const revision = !(hasNumber(m.ui_distance) && Number(m.ui_distance) > 0) && !hasNumber(m.ui)
-  const meaning = !hasNumber(m.ui)
-  const newInfo = !(hasNumber(m.ui_newinfo_ratio) && Number(m.ui_newinfo_ratio) > 0) && !hasNumber(m.oi)
-  return { revision, any: revision || meaning || newInfo }
-})
+const revisionPct = computed(() => revision.value.pct)
+const meaningStudentPct = computed(() => meaningStudent.value.pct)
+const newInfoPct = computed(() => newInfo.value.pct)
+const contribExample = computed(() => ({
+  revision: revision.value.example,
+  any: revision.value.example || meaningStudent.value.example || newInfo.value.example,
+}))
 const scoreItems = computed(() => metricInfo.map((item) => {
   const value = resultMetrics.value?.[item.key]
   return {
