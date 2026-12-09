@@ -194,7 +194,7 @@ const riskBarConfig = computed(() => ({
 </template>
 
 <style scoped>
-.example-note { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); color: var(--text-secondary); font-size: var(--font-size-sm); }
+.example-note { margin-bottom: var(--space-3); }
 .risk-hero {
   display: flex;
   justify-content: space-between;

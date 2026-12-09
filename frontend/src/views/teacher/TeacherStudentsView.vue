@@ -184,7 +184,6 @@ function goStudent(student) {
 </template>
 
 <style scoped>
-.example-note { display: flex; align-items: center; gap: var(--space-2); margin: 0; color: var(--text-secondary); font-size: var(--font-size-sm); }
 .students-page { display: grid; gap: var(--space-4); }
 .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-3); }
 .summary-card { background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 14px; text-align: center; }

@@ -233,7 +233,7 @@ function difficultyClass(value) {
 </template>
 
 <style scoped>
-.example-note { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); color: var(--text-secondary); font-size: var(--font-size-sm); }
+.example-note { margin-bottom: var(--space-4); }
 .header-select { padding: 6px 10px; border: 1px solid var(--border-default); border-radius: var(--radius-md); font-size: var(--font-size-sm); background: white; outline: none; }
 .assign-stat-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-4); }
 .assign-stat-card { padding: var(--space-5); border: 1px solid var(--border-light); border-radius: var(--radius-xl); background: var(--bg-surface); box-shadow: var(--shadow-sm); }
