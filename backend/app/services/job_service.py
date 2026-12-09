@@ -12,6 +12,10 @@ from app.services.pipeline_client import PIPELINE_CONFIG, call_pipeline
 PIPELINE_MODEL = "paraphrase-multilingual-mpnet-base-v2"
 METRIC_VERSION = "v1.0.0"
 PIPELINE_VERSION = "1.0"
+# PIPELINE_CONFIG is constant, so its short hash is computed once at import.
+PIPELINE_CONFIG_HASH = hashlib.sha1(
+    json.dumps(PIPELINE_CONFIG, sort_keys=True).encode("utf-8")
+).hexdigest()[:7]
 
 
 async def create_and_dispatch_job(submission_id: int, db) -> str:
@@ -347,16 +351,13 @@ def _build_data_health(submission_data: dict) -> dict:
 
 def _build_backend_info(embedding_backend: str | None = None) -> dict:
     backend = (embedding_backend or "unknown").lower()
-    config_hash = hashlib.sha1(
-        json.dumps(PIPELINE_CONFIG, sort_keys=True).encode("utf-8")
-    ).hexdigest()[:7]
     return {
         "embeddingBackend": backend.upper() if backend != "unknown" else "Unknown",
         "model": PIPELINE_MODEL,
         "fallback": "TF-IDF" if backend == "tfidf" else "None",
         "metricVersion": METRIC_VERSION,
         "pipelineVersion": PIPELINE_VERSION,
-        "configHash": config_hash,
+        "configHash": PIPELINE_CONFIG_HASH,
         "createdAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
     }
 
