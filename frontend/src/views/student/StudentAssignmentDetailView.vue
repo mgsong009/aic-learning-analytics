@@ -13,7 +13,7 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 import ExampleDataBadge from '@/components/common/ExampleDataBadge.vue'
 import ChartCanvas from '@/components/charts/ChartCanvas.vue'
 import { useJobPoller } from '@/composables/useJobPoller'
-import { studentGrade } from '@/utils/score'
+import { studentGrade, toScore } from '@/utils/score'
 
 const route = useRoute()
 const router = useRouter()
@@ -78,25 +78,25 @@ const aiStructurePct = computed(() => Math.max(25, 100 - revisionPct.value))
 const revisionPct = computed(() => {
   const distance = Number(resultMetrics.value?.ui_distance)
   if (Number.isFinite(distance) && distance > 0) return clamp(Math.round(distance * 100), 10, 90)
-  const ui = Number(resultMetrics.value?.ui)
-  if (Number.isFinite(ui)) return clamp(Math.round(ui / 2), 12, 70)
+  const ui = toScore(resultMetrics.value?.ui)
+  if (ui != null) return clamp(Math.round(ui / 2), 12, 70)
   return 34
 })
 const meaningStudentPct = computed(() => {
-  const value = Number(resultMetrics.value?.ui)
-  if (Number.isFinite(value)) return clamp(Math.round(value * 0.7), 20, 80)
+  const value = toScore(resultMetrics.value?.ui)
+  if (value != null) return clamp(Math.round(value * 0.7), 20, 80)
   return 48
 })
 const newInfoPct = computed(() => {
   const ratio = Number(resultMetrics.value?.ui_newinfo_ratio)
   if (Number.isFinite(ratio) && ratio > 0) return clamp(Math.round(ratio * 100), 5, 95)
-  const oi = Number(resultMetrics.value?.oi)
-  if (Number.isFinite(oi)) return clamp(Math.round(oi * 0.8), 20, 90)
+  const oi = toScore(resultMetrics.value?.oi)
+  if (oi != null) return clamp(Math.round(oi * 0.8), 20, 90)
   return 60
 })
 // The percentages above fall back to fixed example values (34 / 48 / 60) when the
 // metrics they are derived from are missing, e.g. before analysis finishes.
-const hasNumber = (value) => Number.isFinite(Number(value))
+const hasNumber = (value) => toScore(value) != null
 const contribExample = computed(() => {
   const m = resultMetrics.value || {}
   const revision = !(hasNumber(m.ui_distance) && Number(m.ui_distance) > 0) && !hasNumber(m.ui)
