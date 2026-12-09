@@ -2,7 +2,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from typing import List, Optional
 from app.models.db_models import (
-    User, Class, ClassEnrollment, Assignment, Submission, Metric, TeacherFeedback
+    User,
+    Class,
+    ClassEnrollment,
+    Assignment,
+    Submission,
+    Metric,
+    TeacherFeedback,
 )
 from app.services.student_service import get_feedback_for_assignment
 
@@ -33,15 +39,15 @@ def _risk_types(pi: Optional[int], ui: Optional[int], oi: Optional[int]) -> List
 
 
 async def get_teacher_class(teacher_id: int, db: AsyncSession):
-    result = await db.execute(
-        select(Class).where(Class.teacher_id == teacher_id).limit(1)
-    )
+    result = await db.execute(select(Class).where(Class.teacher_id == teacher_id).limit(1))
     return result.scalar_one_or_none()
 
 
 async def assignment_belongs_to_class(assignment_id: int, class_id: int, db: AsyncSession) -> bool:
     result = await db.execute(
-        select(Assignment.id).where(Assignment.id == assignment_id, Assignment.class_id == class_id).limit(1)
+        select(Assignment.id)
+        .where(Assignment.id == assignment_id, Assignment.class_id == class_id)
+        .limit(1)
     )
     return result.scalar_one_or_none() is not None
 
@@ -91,7 +97,9 @@ async def get_teacher_assignments(class_id: int, db: AsyncSession):
             Assignment.course_code,
             Assignment.due_date,
             func.coalesce(submission_counts.c.submission_count, 0).label("submission_count"),
-            func.coalesce(analyzed_counts.c.analyzed_submission_count, 0).label("analyzed_submission_count"),
+            func.coalesce(analyzed_counts.c.analyzed_submission_count, 0).label(
+                "analyzed_submission_count"
+            ),
         )
         .outerjoin(submission_counts, submission_counts.c.assignment_id == Assignment.id)
         .outerjoin(analyzed_counts, analyzed_counts.c.assignment_id == Assignment.id)
@@ -117,7 +125,10 @@ async def get_all_student_latest_metrics(class_id: int, db: AsyncSession):
     result = await db.execute(
         select(User, Submission, Metric)
         .join(ClassEnrollment, ClassEnrollment.student_id == User.id)
-        .outerjoin(Submission, (Submission.student_id == User.id) & (Submission.assignment_id == latest_asgn))
+        .outerjoin(
+            Submission,
+            (Submission.student_id == User.id) & (Submission.assignment_id == latest_asgn),
+        )
         .outerjoin(Metric, Metric.submission_id == Submission.id)
         .where(ClassEnrollment.class_id == class_id)
         .where(User.role == "student")
@@ -158,7 +169,9 @@ async def get_class_analyzed_metric_rows(class_id: int, db: AsyncSession):
     return result.all()
 
 
-async def upsert_feedback(assignment_id: int, student_id: int, teacher_id: int, content: str, db: AsyncSession):
+async def upsert_feedback(
+    assignment_id: int, student_id: int, teacher_id: int, content: str, db: AsyncSession
+):
     fb = await get_feedback_for_assignment(student_id, assignment_id, db)
     if fb:
         fb.content = content

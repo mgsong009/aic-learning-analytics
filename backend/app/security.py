@@ -20,7 +20,7 @@ class FieldEncryptor:
     def decrypt(self, value: str | None) -> str | None:
         if value is None or not value.startswith(ENCRYPTED_VALUE_PREFIX):
             return value
-        token = value[len(ENCRYPTED_VALUE_PREFIX):]
+        token = value[len(ENCRYPTED_VALUE_PREFIX) :]
         try:
             return self._fernet.decrypt(token.encode("utf-8")).decode("utf-8")
         except InvalidToken as exc:

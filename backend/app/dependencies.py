@@ -10,7 +10,9 @@ async def get_current_user(
 ) -> dict:
     payload = decode_token(credentials.credentials, "access")
     if not payload:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token"
+        )
     return payload  # {"sub": user_id_str, "role": "student", "id": 1, "name": "..."}
 
 
@@ -19,4 +21,5 @@ def require_role(role: str):
         if user.get("role") != role:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
         return user
+
     return checker

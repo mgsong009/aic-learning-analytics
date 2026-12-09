@@ -4,7 +4,12 @@ from sqlalchemy import select
 from app.database import get_db
 from app.models.db_models import User, Class, ClassEnrollment
 from app.schemas.auth import LoginRequest, TokenResponse, UserInfo, RefreshResponse
-from app.services.auth_service import verify_password, create_access_token, create_refresh_token, decode_token
+from app.services.auth_service import (
+    verify_password,
+    create_access_token,
+    create_refresh_token,
+    decode_token,
+)
 from app.dependencies import get_current_user
 from app.config import settings
 
@@ -70,9 +75,16 @@ async def refresh(request: Request, response: Response):
 
     payload = decode_token(token, "refresh")
     if not payload:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token"
+        )
 
-    token_data = {"sub": payload["sub"], "role": payload["role"], "id": payload["id"], "name": payload["name"]}
+    token_data = {
+        "sub": payload["sub"],
+        "role": payload["role"],
+        "id": payload["id"],
+        "name": payload["name"],
+    }
     new_access = create_access_token(token_data)
     return RefreshResponse(access_token=new_access)
 

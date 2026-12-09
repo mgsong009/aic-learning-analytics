@@ -33,30 +33,47 @@ async def student_dashboard(user: dict = Depends(student_only), db: AsyncSession
     prev_metrics = {}
 
     for i, (_sub, asgn, m) in enumerate(rows):
-        label = f"A{i+1}"
+        label = f"A{i + 1}"
         avg_row = class_avgs.get(asgn.id)
-        trend.append({
-            "assignment_id": asgn.id,
-            "label": label,
-            "aic": m.aic_score if m else None,
-            "class_avg": round_avg(avg_row.avg_aic) if avg_row else None,
-        })
-        metrics_history.append({
-            "label": label,
-            "pi": m.pi_score if m else None,
-            "ui": m.ui_score if m else None,
-            "oi": m.oi_score if m else None,
-        })
+        trend.append(
+            {
+                "assignment_id": asgn.id,
+                "label": label,
+                "aic": m.aic_score if m else None,
+                "class_avg": round_avg(avg_row.avg_aic) if avg_row else None,
+            }
+        )
+        metrics_history.append(
+            {
+                "label": label,
+                "pi": m.pi_score if m else None,
+                "ui": m.ui_score if m else None,
+                "oi": m.oi_score if m else None,
+            }
+        )
         if i == len(rows) - 2 and m:
-            prev_metrics = {"aic": m.aic_score, "pi": m.pi_score, "ui": m.ui_score, "oi": m.oi_score}
+            prev_metrics = {
+                "aic": m.aic_score,
+                "pi": m.pi_score,
+                "ui": m.ui_score,
+                "oi": m.oi_score,
+            }
         if i == len(rows) - 1 and m:
             latest_metrics = {
-                "aic": m.aic_score, "pi": m.pi_score, "ui": m.ui_score,
-                "oi": m.oi_score, "topic": m.topic_score,
-                "weight_pi": m.weight_pi, "weight_ui": m.weight_ui, "weight_oi": m.weight_oi,
-                "pi_depth_tokens": m.pi_depth_tokens, "pi_critical_ratio": m.pi_critical_ratio,
-                "pi_complexity": m.pi_complexity, "ui_distance": m.ui_distance,
-                "ui_newinfo_ratio": m.ui_newinfo_ratio, "embedding_backend": m.embedding_backend,
+                "aic": m.aic_score,
+                "pi": m.pi_score,
+                "ui": m.ui_score,
+                "oi": m.oi_score,
+                "topic": m.topic_score,
+                "weight_pi": m.weight_pi,
+                "weight_ui": m.weight_ui,
+                "weight_oi": m.weight_oi,
+                "pi_depth_tokens": m.pi_depth_tokens,
+                "pi_critical_ratio": m.pi_critical_ratio,
+                "pi_complexity": m.pi_complexity,
+                "ui_distance": m.ui_distance,
+                "ui_newinfo_ratio": m.ui_newinfo_ratio,
+                "embedding_backend": m.embedding_backend,
             }
 
     delta = {}
@@ -79,13 +96,15 @@ async def student_dashboard(user: dict = Depends(student_only), db: AsyncSession
 
     recent = []
     for sub, asgn, m in reversed(rows[-3:]):
-        recent.append({
-            "id": asgn.id,
-            "title": asgn.title,
-            "submitted_at": sub.submitted_at.strftime("%Y-%m-%d") if sub else None,
-            "aic": m.aic_score if m else None,
-            "status": "done" if m and m.aic_score is not None else "pending",
-        })
+        recent.append(
+            {
+                "id": asgn.id,
+                "title": asgn.title,
+                "submitted_at": sub.submitted_at.strftime("%Y-%m-%d") if sub else None,
+                "aic": m.aic_score if m else None,
+                "status": "done" if m and m.aic_score is not None else "pending",
+            }
+        )
 
     return {
         "student": {"id": user["id"], "name": user["name"], "class_code": cls.class_code},
@@ -101,7 +120,9 @@ async def student_dashboard(user: dict = Depends(student_only), db: AsyncSession
 
 
 @router.get("/assignments")
-async def student_assignments(user: dict = Depends(student_only), db: AsyncSession = Depends(get_db)):
+async def student_assignments(
+    user: dict = Depends(student_only), db: AsyncSession = Depends(get_db)
+):
     cls = await svc.get_student_class(user["id"], db)
     if not cls:
         raise HTTPException(status_code=404, detail="Class not found")
@@ -109,17 +130,21 @@ async def student_assignments(user: dict = Depends(student_only), db: AsyncSessi
     rows = await svc.get_student_submissions_with_metrics(user["id"], cls.id, db)
     assignments = []
     for sub, asgn, m in rows:
-        assignments.append({
-            "id": asgn.id,
-            "title": asgn.title,
-            "due_date": asgn.due_date.strftime("%Y-%m-%d") if asgn.due_date else None,
-            "submitted_at": sub.submitted_at.strftime("%Y-%m-%d") if sub else None,
-            "aic": m.aic_score if m else None,
-            "pi": m.pi_score if m else None,
-            "ui": m.ui_score if m else None,
-            "oi": m.oi_score if m else None,
-            "status": "done" if m and m.aic_score is not None else ("pending" if sub else "not_submitted"),
-        })
+        assignments.append(
+            {
+                "id": asgn.id,
+                "title": asgn.title,
+                "due_date": asgn.due_date.strftime("%Y-%m-%d") if asgn.due_date else None,
+                "submitted_at": sub.submitted_at.strftime("%Y-%m-%d") if sub else None,
+                "aic": m.aic_score if m else None,
+                "pi": m.pi_score if m else None,
+                "ui": m.ui_score if m else None,
+                "oi": m.oi_score if m else None,
+                "status": "done"
+                if m and m.aic_score is not None
+                else ("pending" if sub else "not_submitted"),
+            }
+        )
     return {"assignments": assignments}
 
 
@@ -157,15 +182,27 @@ async def student_assignment_detail(
             "chatgpt_before": sub.chatgpt_before,
             "user_prompt": sub.user_prompt,
             "essay": sub.essay,
-        } if sub else None,
+        }
+        if sub
+        else None,
         "metrics": {
-            "aic": m.aic_score, "pi": m.pi_score, "ui": m.ui_score,
-            "oi": m.oi_score, "topic": m.topic_score,
-            "weight_pi": m.weight_pi, "weight_ui": m.weight_ui, "weight_oi": m.weight_oi,
-            "pi_depth_tokens": m.pi_depth_tokens, "pi_critical_ratio": m.pi_critical_ratio,
-            "pi_complexity": m.pi_complexity, "ui_distance": m.ui_distance,
-            "ui_newinfo_ratio": m.ui_newinfo_ratio, "embedding_backend": m.embedding_backend,
-        } if m else None,
+            "aic": m.aic_score,
+            "pi": m.pi_score,
+            "ui": m.ui_score,
+            "oi": m.oi_score,
+            "topic": m.topic_score,
+            "weight_pi": m.weight_pi,
+            "weight_ui": m.weight_ui,
+            "weight_oi": m.weight_oi,
+            "pi_depth_tokens": m.pi_depth_tokens,
+            "pi_critical_ratio": m.pi_critical_ratio,
+            "pi_complexity": m.pi_complexity,
+            "ui_distance": m.ui_distance,
+            "ui_newinfo_ratio": m.ui_newinfo_ratio,
+            "embedding_backend": m.embedding_backend,
+        }
+        if m
+        else None,
         "class_avg": _class_avg(avg_row) if avg_row else None,
     }
 
@@ -182,13 +219,19 @@ async def student_growth(user: dict = Depends(student_only), db: AsyncSession = 
     assignments = []
     class_avg_trend = []
     for i, (_sub, asgn, m) in enumerate(rows):
-        label = f"A{i+1}"
-        assignments.append({
-            "assignment_id": asgn.id, "label": label, "title": asgn.title,
-            "aic": m.aic_score if m else None, "pi": m.pi_score if m else None,
-            "ui": m.ui_score if m else None, "oi": m.oi_score if m else None,
-            "topic": m.topic_score if m else None,
-        })
+        label = f"A{i + 1}"
+        assignments.append(
+            {
+                "assignment_id": asgn.id,
+                "label": label,
+                "title": asgn.title,
+                "aic": m.aic_score if m else None,
+                "pi": m.pi_score if m else None,
+                "ui": m.ui_score if m else None,
+                "oi": m.oi_score if m else None,
+                "topic": m.topic_score if m else None,
+            }
+        )
         avg_row = class_avgs.get(asgn.id)
         class_avg_trend.append({"label": label, **_class_avg(avg_row)})
 
@@ -221,6 +264,8 @@ async def student_feedback(
         "teacher_feedback": {
             "content": fb.content,
             "created_at": fb.created_at.strftime("%Y-%m-%d"),
-        } if fb else None,
+        }
+        if fb
+        else None,
         "auto_guide": auto_guide,
     }

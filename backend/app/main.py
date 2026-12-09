@@ -13,12 +13,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(auth.router,        prefix="/api/v1/auth",    tags=["auth"])
-app.include_router(student.router,     prefix="/api/v1/student", tags=["student"])
-app.include_router(teacher.router,     prefix="/api/v1/teacher", tags=["teacher"])
-app.include_router(submissions.router, prefix="/api/v1",         tags=["submissions"])
-app.include_router(jobs.router,        prefix="/api/v1",         tags=["jobs"])
-app.include_router(admin.router,       prefix="/api/v1/admin",   tags=["admin"])
+app.include_router(auth.router, prefix="/api/v1/auth", tags=["auth"])
+app.include_router(student.router, prefix="/api/v1/student", tags=["student"])
+app.include_router(teacher.router, prefix="/api/v1/teacher", tags=["teacher"])
+app.include_router(submissions.router, prefix="/api/v1", tags=["submissions"])
+app.include_router(jobs.router, prefix="/api/v1", tags=["jobs"])
+app.include_router(admin.router, prefix="/api/v1/admin", tags=["admin"])
 
 
 @app.on_event("startup")

@@ -1,7 +1,12 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from app.models.db_models import (
-    Class, ClassEnrollment, Assignment, Submission, Metric, TeacherFeedback
+    Class,
+    ClassEnrollment,
+    Assignment,
+    Submission,
+    Metric,
+    TeacherFeedback,
 )
 
 
@@ -44,7 +49,9 @@ async def get_class_avg_per_assignment(class_id: int, db: AsyncSession) -> dict:
     return {row.id: row for row in result.all()}
 
 
-async def get_student_rank(student_id: int, class_id: int, latest_assignment_id: int, db: AsyncSession):
+async def get_student_rank(
+    student_id: int, class_id: int, latest_assignment_id: int, db: AsyncSession
+):
     result = await db.execute(
         select(Submission.student_id, Metric.aic_score)
         .join(Metric, Metric.submission_id == Submission.id)
@@ -53,7 +60,7 @@ async def get_student_rank(student_id: int, class_id: int, latest_assignment_id:
     scores = [(row.student_id, row.aic_score) for row in result.all()]
     if not scores:
         return None, 0
-    scores.sort(key=lambda x: (x[1] or 0), reverse=True)
+    scores.sort(key=lambda x: x[1] or 0, reverse=True)
     rank = next((i + 1 for i, (sid, _) in enumerate(scores) if sid == student_id), None)
     return rank, len(scores)
 
@@ -78,14 +85,22 @@ def build_auto_guide(metrics) -> dict:
     if metrics.oi_score and metrics.oi_score >= 70:
         strengths.append(f"OI 독창성 {metrics.oi_score}점 — 자신만의 관점이 잘 드러납니다.")
     if metrics.pi_score and metrics.pi_score >= 70:
-        strengths.append(f"PI 질문 깊이 {metrics.pi_score}점 — AI에게 깊이 있는 질문을 하고 있습니다.")
+        strengths.append(
+            f"PI 질문 깊이 {metrics.pi_score}점 — AI에게 깊이 있는 질문을 하고 있습니다."
+        )
 
     if metrics.ui_score and metrics.ui_score < 65:
-        improvements.append(f"UI {metrics.ui_score}점: AI 초안을 더 적극적으로 수정해보세요. 단락 순서를 바꾸거나 새 정보를 30% 이상 추가하세요.")
+        improvements.append(
+            f"UI {metrics.ui_score}점: AI 초안을 더 적극적으로 수정해보세요. 단락 순서를 바꾸거나 새 정보를 30% 이상 추가하세요."
+        )
     if metrics.pi_score and metrics.pi_score < 65:
-        improvements.append(f"PI {metrics.pi_score}점: '왜', '어떻게', '한계는 무엇인가' 같은 심화 질문어를 사용해보세요.")
+        improvements.append(
+            f"PI {metrics.pi_score}점: '왜', '어떻게', '한계는 무엇인가' 같은 심화 질문어를 사용해보세요."
+        )
     if metrics.oi_score and metrics.oi_score < 65:
-        improvements.append(f"OI {metrics.oi_score}점: 반대 의견도 포함하고 외부 자료와 직접 연결해보세요.")
+        improvements.append(
+            f"OI {metrics.oi_score}점: 반대 의견도 포함하고 외부 자료와 직접 연결해보세요."
+        )
 
     tips.append("다음 과제에서 AI 초안 수정 비율을 30% 이상 목표로 설정하세요.")
     tips.append("프롬프트에 구체적인 제약 조건(분량, 형식, 관점)을 명시하세요.")

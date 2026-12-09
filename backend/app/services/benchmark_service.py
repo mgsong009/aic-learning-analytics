@@ -22,13 +22,15 @@ from app.services.pipeline_client import call_pipeline
 
 
 async def create_benchmark_run(db: AsyncSession, body: BenchmarkRunCreate) -> dict:
-    rows = (await db.execute(
-        select(Submission, Assignment, User)
-        .join(Assignment, Submission.assignment_id == Assignment.id)
-        .join(User, Submission.student_id == User.id)
-        .order_by(desc(Submission.submitted_at), desc(Submission.id))
-        .limit(body.sample_limit)
-    )).all()
+    rows = (
+        await db.execute(
+            select(Submission, Assignment, User)
+            .join(Assignment, Submission.assignment_id == Assignment.id)
+            .join(User, Submission.student_id == User.id)
+            .order_by(desc(Submission.submitted_at), desc(Submission.id))
+            .limit(body.sample_limit)
+        )
+    ).all()
     if not rows:
         raise HTTPException(status_code=409, detail="No submissions are available for benchmark")
 
@@ -72,13 +74,15 @@ async def create_benchmark_run(db: AsyncSession, body: BenchmarkRunCreate) -> di
     await db.flush()
 
     for index, (sub, _assignment, _student) in enumerate(rows):
-        db.add(BenchmarkRunItem(
-            benchmark_run_id=run.id,
-            submission_id=sub.id,
-            sample_index=index,
-            is_warmup=index < warmup_count,
-            status="pending",
-        ))
+        db.add(
+            BenchmarkRunItem(
+                benchmark_run_id=run.id,
+                submission_id=sub.id,
+                sample_index=index,
+                is_warmup=index < warmup_count,
+                status="pending",
+            )
+        )
 
     await db.commit()
     await db.refresh(run)
@@ -97,11 +101,17 @@ async def create_benchmark_run(db: AsyncSession, body: BenchmarkRunCreate) -> di
 
 async def list_benchmark_runs(db: AsyncSession, limit: int = 20) -> dict:
     limit = max(1, min(limit, 100))
-    runs = list((await db.execute(
-        select(BenchmarkRun)
-        .order_by(desc(BenchmarkRun.created_at), desc(BenchmarkRun.id))
-        .limit(limit)
-    )).scalars().all())
+    runs = list(
+        (
+            await db.execute(
+                select(BenchmarkRun)
+                .order_by(desc(BenchmarkRun.created_at), desc(BenchmarkRun.id))
+                .limit(limit)
+            )
+        )
+        .scalars()
+        .all()
+    )
     return {
         "runs": [_serialize_run_summary(run) for run in runs],
     }
@@ -123,7 +133,9 @@ async def get_benchmark_run_detail(db: AsyncSession, run_id: str) -> dict:
     }
 
 
-async def compare_benchmark_runs(db: AsyncSession, baseline_run_id: str, optimized_run_id: str) -> dict:
+async def compare_benchmark_runs(
+    db: AsyncSession, baseline_run_id: str, optimized_run_id: str
+) -> dict:
     baseline = await _get_benchmark_run_or_404(db, baseline_run_id)
     optimized = await _get_benchmark_run_or_404(db, optimized_run_id)
     baseline_items = await _get_benchmark_items(db, baseline.id)
@@ -135,7 +147,9 @@ async def compare_benchmark_runs(db: AsyncSession, baseline_run_id: str, optimiz
         warnings.append("Dataset snapshots differ; compare runtime and quality changes cautiously.")
     for role, run in (("baseline", baseline), ("optimized", optimized)):
         if run.status != "completed":
-            warnings.append(f"{role} run status is {run.status}; aggregate metrics may be incomplete.")
+            warnings.append(
+                f"{role} run status is {run.status}; aggregate metrics may be incomplete."
+            )
 
     return {
         "baseline_run_id": baseline.run_id,
@@ -208,7 +222,9 @@ async def _run_benchmark_item(session: AsyncSession, benchmark_run_id: int, item
     runtime_start = perf_counter()
     try:
         submission_payload = await _build_submission_payload(session, item.submission_id)
-        result = await call_pipeline(f"benchmark-{benchmark_run_id}-{item.sample_index}", submission_payload)
+        result = await call_pipeline(
+            f"benchmark-{benchmark_run_id}-{item.sample_index}", submission_payload
+        )
         runtime_sec = perf_counter() - runtime_start
         await session.execute(
             update(BenchmarkRunItem)
@@ -264,20 +280,26 @@ async def _finalize_benchmark_run(session: AsyncSession, benchmark_run_id: int):
     failed_count = sum(1 for item in included_items if item.status == "failed")
     runtimes = [item.runtime_sec for item in completed_items if item.runtime_sec is not None]
     total_included = len(included_items)
-    fallback_count = sum(1 for item in completed_items if (item.embedding_backend or "").lower() == "tfidf")
+    fallback_count = sum(
+        1 for item in completed_items if (item.embedding_backend or "").lower() == "tfidf"
+    )
 
     await session.execute(
         update(BenchmarkRun)
         .where(BenchmarkRun.id == benchmark_run_id)
         .values(
             status="completed",
-            processed_items=sum(1 for item in items if item.status in ("completed", "failed", "skipped")),
+            processed_items=sum(
+                1 for item in items if item.status in ("completed", "failed", "skipped")
+            ),
             failed_items=sum(1 for item in items if item.status == "failed"),
             p50_runtime_sec=_percentile(runtimes, 50),
             p95_runtime_sec=_percentile(runtimes, 95),
             avg_runtime_sec=round(sum(runtimes) / len(runtimes), 3) if runtimes else None,
             failure_rate=round(failed_count / total_included * 100, 1) if total_included else 0.0,
-            fallback_rate=round(fallback_count / total_included * 100, 1) if total_included else 0.0,
+            fallback_rate=round(fallback_count / total_included * 100, 1)
+            if total_included
+            else 0.0,
             stage_runtime_totals=_sum_pipeline_steps(completed_items),
             data_health_summary=_build_data_health_summary(items),
             completed_at=datetime.now(timezone.utc),
@@ -287,9 +309,9 @@ async def _finalize_benchmark_run(session: AsyncSession, benchmark_run_id: int):
 
 
 async def _find_benchmark_run(session: AsyncSession, run_id: str) -> BenchmarkRun | None:
-    return (await session.execute(
-        select(BenchmarkRun).where(BenchmarkRun.run_id == run_id)
-    )).scalar_one_or_none()
+    return (
+        await session.execute(select(BenchmarkRun).where(BenchmarkRun.run_id == run_id))
+    ).scalar_one_or_none()
 
 
 async def _get_benchmark_run(session: AsyncSession, run_id: str) -> BenchmarkRun:
@@ -306,12 +328,20 @@ async def _get_benchmark_run_or_404(session: AsyncSession, run_id: str) -> Bench
     return run
 
 
-async def _get_benchmark_items(session: AsyncSession, benchmark_run_id: int) -> list[BenchmarkRunItem]:
-    return list((await session.execute(
-        select(BenchmarkRunItem)
-        .where(BenchmarkRunItem.benchmark_run_id == benchmark_run_id)
-        .order_by(BenchmarkRunItem.sample_index)
-    )).scalars().all())
+async def _get_benchmark_items(
+    session: AsyncSession, benchmark_run_id: int
+) -> list[BenchmarkRunItem]:
+    return list(
+        (
+            await session.execute(
+                select(BenchmarkRunItem)
+                .where(BenchmarkRunItem.benchmark_run_id == benchmark_run_id)
+                .order_by(BenchmarkRunItem.sample_index)
+            )
+        )
+        .scalars()
+        .all()
+    )
 
 
 def _build_metric_snapshot(result: dict) -> dict:
@@ -415,7 +445,8 @@ def _compare_dict_metrics(baseline: dict, optimized: dict) -> dict:
     return {
         key: _compare_metric(baseline.get(key), optimized.get(key))
         for key in keys
-        if _to_float_or_none(baseline.get(key)) is not None or _to_float_or_none(optimized.get(key)) is not None
+        if _to_float_or_none(baseline.get(key)) is not None
+        or _to_float_or_none(optimized.get(key)) is not None
     }
 
 
@@ -446,15 +477,17 @@ def _build_runtime_outliers(
 
         delta = round(optimized_runtime - baseline_runtime, 3)
         percent_change = round(delta / baseline_runtime * 100, 1) if baseline_runtime != 0 else None
-        outliers.append({
-            "submission_id": submission_id,
-            "baseline_runtime_sec": baseline_runtime,
-            "optimized_runtime_sec": optimized_runtime,
-            "delta_runtime_sec": delta,
-            "percent_change": percent_change,
-            "baseline_status": baseline.status,
-            "optimized_status": optimized.status,
-        })
+        outliers.append(
+            {
+                "submission_id": submission_id,
+                "baseline_runtime_sec": baseline_runtime,
+                "optimized_runtime_sec": optimized_runtime,
+                "delta_runtime_sec": delta,
+                "percent_change": percent_change,
+                "baseline_status": baseline.status,
+                "optimized_status": optimized.status,
+            }
+        )
 
     outliers.sort(key=lambda item: abs(item["delta_runtime_sec"] or 0), reverse=True)
     return outliers[:limit]
@@ -501,19 +534,20 @@ def _build_score_delta_summary(
             max_abs_delta = max(max_abs_delta, abs(delta))
 
         if submission_deltas:
-            outliers.append({
-                "submission_id": submission_id,
-                "max_abs_delta": round(max_abs_delta, 3),
-                "deltas": submission_deltas,
-            })
+            outliers.append(
+                {
+                    "submission_id": submission_id,
+                    "max_abs_delta": round(max_abs_delta, 3),
+                    "deltas": submission_deltas,
+                }
+            )
 
     outliers.sort(key=lambda item: item["max_abs_delta"], reverse=True)
 
     return {
         "common_submission_count": len(common_submission_ids),
         "metrics": {
-            metric: _summarize_score_deltas(deltas)
-            for metric, deltas in deltas_by_metric.items()
+            metric: _summarize_score_deltas(deltas) for metric, deltas in deltas_by_metric.items()
         },
         "outliers": outliers[:limit],
     }

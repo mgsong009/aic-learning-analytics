@@ -48,17 +48,30 @@ async def teacher_dashboard(user: dict = Depends(teacher_only), db: AsyncSession
             oi_scores.append(oi)
 
         if status == "risk":
-            risk_students.append({
-                "id": student.id, "name": student.name,
-                "aic": aic, "pi": pi, "ui": ui, "oi": oi,
-                "risk_types": svc._risk_types(pi, ui, oi),
-                "status": "risk",
-            })
+            risk_students.append(
+                {
+                    "id": student.id,
+                    "name": student.name,
+                    "aic": aic,
+                    "pi": pi,
+                    "ui": ui,
+                    "oi": oi,
+                    "risk_types": svc._risk_types(pi, ui, oi),
+                    "status": "risk",
+                }
+            )
         if aic is not None:
-            top_students.append({
-                "id": student.id, "name": student.name,
-                "aic": aic, "pi": pi, "ui": ui, "oi": oi, "status": status,
-            })
+            top_students.append(
+                {
+                    "id": student.id,
+                    "name": student.name,
+                    "aic": aic,
+                    "pi": pi,
+                    "ui": ui,
+                    "oi": oi,
+                    "status": status,
+                }
+            )
 
     top_students.sort(key=lambda x: x["aic"] or 0, reverse=True)
 
@@ -71,11 +84,13 @@ async def teacher_dashboard(user: dict = Depends(teacher_only), db: AsyncSession
 
     trend = []
     for i, row in enumerate(trend_rows):
-        trend.append({
-            "label": f"A{i+1}",
-            "aic": round_avg(row.avg_aic),
-            "pi": round_avg(row.avg_pi),
-        })
+        trend.append(
+            {
+                "label": f"A{i + 1}",
+                "aic": round_avg(row.avg_aic),
+                "pi": round_avg(row.avg_pi),
+            }
+        )
 
     total_students = len(rows)
     asgn_count_result = await db.execute(
@@ -85,12 +100,16 @@ async def teacher_dashboard(user: dict = Depends(teacher_only), db: AsyncSession
 
     return {
         "cls": {
-            "code": cls.class_code, "name": cls.class_name,
-            "student_count": total_students, "assignment_count": asgn_count,
+            "code": cls.class_code,
+            "name": cls.class_name,
+            "student_count": total_students,
+            "assignment_count": asgn_count,
         },
         "class_avg": class_avg,
         "risk_count": len(risk_students),
-        "excellent_count": sum(1 for _, _, m in rows if svc._status(m.aic_score if m else None) == "excellent"),
+        "excellent_count": sum(
+            1 for _, _, m in rows if svc._status(m.aic_score if m else None) == "excellent"
+        ),
         "trend": trend,
         "risk_students": risk_students[:4],
         "top_students": top_students[:5],
@@ -118,32 +137,46 @@ async def teacher_students(
     for student, _sub, m in rows:
         aic = m.aic_score if m else None
         st = svc._status(aic)
-        if search and search.lower() not in student.name.lower() and search not in student.user_id_str:
+        if (
+            search
+            and search.lower() not in student.name.lower()
+            and search not in student.user_id_str
+        ):
             continue
         if status and st != status:
             continue
 
         sub_count = int(submission_counts.get(student.id, 0))
 
-        students.append({
-            "id": student.id, "name": student.name, "user_id_str": student.user_id_str,
-            "aic": aic, "pi": m.pi_score if m else None, "ui": m.ui_score if m else None,
-            "oi": m.oi_score if m else None, "topic": m.topic_score if m else None,
-            "status": st, "submission_count": sub_count,
-        })
+        students.append(
+            {
+                "id": student.id,
+                "name": student.name,
+                "user_id_str": student.user_id_str,
+                "aic": aic,
+                "pi": m.pi_score if m else None,
+                "ui": m.ui_score if m else None,
+                "oi": m.oi_score if m else None,
+                "topic": m.topic_score if m else None,
+                "status": st,
+                "submission_count": sub_count,
+            }
+        )
 
     # Sort
     reverse = "desc" in sort
     key = "aic" if "aic" in sort else "name"
-    students.sort(key=lambda x: (x.get(key) or 0), reverse=reverse)
+    students.sort(key=lambda x: x.get(key) or 0, reverse=reverse)
 
     total = len(students)
     start = (page - 1) * per_page
-    return {"total": total, "students": students[start: start + per_page]}
+    return {"total": total, "students": students[start : start + per_page]}
 
 
 @router.get("/assignments", response_model=TeacherAssignmentList)
-async def teacher_assignments(user: dict = Depends(teacher_only), db: AsyncSession = Depends(get_db)):
+async def teacher_assignments(
+    user: dict = Depends(teacher_only), db: AsyncSession = Depends(get_db)
+):
     cls = await svc.get_teacher_class(user["id"], db)
     if not cls:
         raise HTTPException(status_code=404, detail="Class not found")
@@ -152,14 +185,16 @@ async def teacher_assignments(user: dict = Depends(teacher_only), db: AsyncSessi
     assignments = []
     for row in rows:
         due_date = row["due_date"].strftime("%Y-%m-%dT%H:%M:%S") if row["due_date"] else None
-        assignments.append({
-            "id": row["id"],
-            "title": row["title"],
-            "course_code": row["course_code"],
-            "due_date": due_date,
-            "submission_count": int(row["submission_count"] or 0),
-            "analyzed_submission_count": int(row["analyzed_submission_count"] or 0),
-        })
+        assignments.append(
+            {
+                "id": row["id"],
+                "title": row["title"],
+                "course_code": row["course_code"],
+                "due_date": due_date,
+                "submission_count": int(row["submission_count"] or 0),
+                "analyzed_submission_count": int(row["analyzed_submission_count"] or 0),
+            }
+        )
 
     return {"assignments": assignments}
 
@@ -178,7 +213,9 @@ async def teacher_student_detail(
     if not in_class:
         raise HTTPException(status_code=404, detail="Student not found")
 
-    student_result = await db.execute(select(User).where(User.id == student_id, User.role == "student"))
+    student_result = await db.execute(
+        select(User).where(User.id == student_id, User.role == "student")
+    )
     student = student_result.scalar_one_or_none()
     if not student:
         raise HTTPException(status_code=404, detail="Student not found")
@@ -188,21 +225,36 @@ async def teacher_student_detail(
     trend, assignments = [], []
     latest_m = None
     for i, (sub, asgn, m) in enumerate(rows):
-        label = f"A{i+1}"
-        trend.append({"label": label, "aic": m.aic_score if m else None,
-                      "pi": m.pi_score if m else None, "ui": m.ui_score if m else None,
-                      "oi": m.oi_score if m else None})
-        assignments.append({
-            "id": asgn.id, "title": asgn.title,
-            "aic": m.aic_score if m else None, "pi": m.pi_score if m else None,
-            "ui": m.ui_score if m else None, "oi": m.oi_score if m else None,
-            "submitted_at": sub.submitted_at.strftime("%Y-%m-%d") if sub else None,
-        })
+        label = f"A{i + 1}"
+        trend.append(
+            {
+                "label": label,
+                "aic": m.aic_score if m else None,
+                "pi": m.pi_score if m else None,
+                "ui": m.ui_score if m else None,
+                "oi": m.oi_score if m else None,
+            }
+        )
+        assignments.append(
+            {
+                "id": asgn.id,
+                "title": asgn.title,
+                "aic": m.aic_score if m else None,
+                "pi": m.pi_score if m else None,
+                "ui": m.ui_score if m else None,
+                "oi": m.oi_score if m else None,
+                "submitted_at": sub.submitted_at.strftime("%Y-%m-%d") if sub else None,
+            }
+        )
         if i == len(rows) - 1:
             latest_m = m
 
     latest_asgn_id = rows[-1][1].id if rows else None
-    fb = await get_feedback_for_assignment(student_id, latest_asgn_id, db) if latest_asgn_id else None
+    fb = (
+        await get_feedback_for_assignment(student_id, latest_asgn_id, db)
+        if latest_asgn_id
+        else None
+    )
 
     weak_metrics = []
     if latest_m:
@@ -223,13 +275,20 @@ async def teacher_student_detail(
         },
         "trend": trend,
         "assignments": assignments,
-        "teacher_feedback": {"content": fb.content, "updated_at": fb.updated_at.strftime("%Y-%m-%d")} if fb else None,
+        "teacher_feedback": {
+            "content": fb.content,
+            "updated_at": fb.updated_at.strftime("%Y-%m-%d"),
+        }
+        if fb
+        else None,
         "weak_metrics": weak_metrics,
     }
 
 
 @router.get("/risk-students")
-async def teacher_risk_students(user: dict = Depends(teacher_only), db: AsyncSession = Depends(get_db)):
+async def teacher_risk_students(
+    user: dict = Depends(teacher_only), db: AsyncSession = Depends(get_db)
+):
     cls = await svc.get_teacher_class(user["id"], db)
     if not cls:
         raise HTTPException(status_code=404, detail="Class not found")
@@ -239,13 +298,22 @@ async def teacher_risk_students(user: dict = Depends(teacher_only), db: AsyncSes
     for student, sub, m in rows:
         aic = m.aic_score if m else None
         if svc._status(aic) == "risk":
-            risk.append({
-                "id": student.id, "name": student.name,
-                "aic": aic, "pi": m.pi_score if m else None,
-                "ui": m.ui_score if m else None, "oi": m.oi_score if m else None,
-                "risk_types": svc._risk_types(m.pi_score if m else None, m.ui_score if m else None, m.oi_score if m else None),
-                "last_submitted": sub.submitted_at.strftime("%Y-%m-%d") if sub else None,
-            })
+            risk.append(
+                {
+                    "id": student.id,
+                    "name": student.name,
+                    "aic": aic,
+                    "pi": m.pi_score if m else None,
+                    "ui": m.ui_score if m else None,
+                    "oi": m.oi_score if m else None,
+                    "risk_types": svc._risk_types(
+                        m.pi_score if m else None,
+                        m.ui_score if m else None,
+                        m.oi_score if m else None,
+                    ),
+                    "last_submitted": sub.submitted_at.strftime("%Y-%m-%d") if sub else None,
+                }
+            )
     return {"risk_students": risk}
 
 
@@ -264,7 +332,9 @@ async def teacher_feedback(
     if not asgn_ok or not student_ok:
         raise HTTPException(status_code=404, detail="Not found")
 
-    fb = await svc.upsert_feedback(body.assignment_id, body.student_id, user["id"], body.content, db)
+    fb = await svc.upsert_feedback(
+        body.assignment_id, body.student_id, user["id"], body.content, db
+    )
     return FeedbackCreated(id=fb.id, created_at=fb.created_at.strftime("%Y-%m-%dT%H:%M:%S"))
 
 
@@ -287,7 +357,10 @@ async def teacher_assignment_analytics(
 
     result = await db.execute(
         select(User, Submission, Metric)
-        .join(Submission, (Submission.student_id == User.id) & (Submission.assignment_id == assignment_id))
+        .join(
+            Submission,
+            (Submission.student_id == User.id) & (Submission.assignment_id == assignment_id),
+        )
         .join(Metric, Metric.submission_id == Submission.id)
         .join(ClassEnrollment, ClassEnrollment.student_id == User.id)
         .where(User.role == "student", ClassEnrollment.class_id == cls.id)
@@ -306,7 +379,12 @@ async def teacher_assignment_analytics(
 
     return {
         "assignment": {"id": asgn.id, "title": asgn.title},
-        "class_avg": {"aic": round(aic_avg, 1), "pi": round(pi_avg, 1), "ui": round(ui_avg, 1), "oi": round(oi_avg, 1)},
+        "class_avg": {
+            "aic": round(aic_avg, 1),
+            "pi": round(pi_avg, 1),
+            "ui": round(ui_avg, 1),
+            "oi": round(oi_avg, 1),
+        },
         "distribution": svc.build_aic_distribution(aic_scores),
         "top5": top5,
         "bottom5": bottom5,
@@ -315,7 +393,9 @@ async def teacher_assignment_analytics(
 
 
 @router.get("/analytics/advanced")
-async def teacher_advanced_analytics(user: dict = Depends(teacher_only), db: AsyncSession = Depends(get_db)):
+async def teacher_advanced_analytics(
+    user: dict = Depends(teacher_only), db: AsyncSession = Depends(get_db)
+):
     cls = await svc.get_teacher_class(user["id"], db)
     if not cls:
         raise HTTPException(status_code=404, detail="Class not found")
@@ -326,11 +406,17 @@ async def teacher_advanced_analytics(user: dict = Depends(teacher_only), db: Asy
     scatter_data = []
     for student, _sub, m in rows:
         if m:
-            scatter_data.append({
-                "student_id": student.id, "name": student.name,
-                "pi": m.pi_score, "ui": m.ui_score, "oi": m.oi_score,
-                "topic": m.topic_score, "aic": m.aic_score,
-            })
+            scatter_data.append(
+                {
+                    "student_id": student.id,
+                    "name": student.name,
+                    "pi": m.pi_score,
+                    "ui": m.ui_score,
+                    "oi": m.oi_score,
+                    "topic": m.topic_score,
+                    "aic": m.aic_score,
+                }
+            )
 
     def pearson(xs, ys):
         pairs = [(x, y) for x, y in zip(xs, ys) if x is not None and y is not None]
@@ -371,7 +457,9 @@ async def teacher_advanced_analytics(user: dict = Depends(teacher_only), db: Asy
 
 
 @router.get("/statistics/validation")
-async def teacher_statistics_validation(user: dict = Depends(teacher_only), db: AsyncSession = Depends(get_db)):
+async def teacher_statistics_validation(
+    user: dict = Depends(teacher_only), db: AsyncSession = Depends(get_db)
+):
     cls = await svc.get_teacher_class(user["id"], db)
     if not cls:
         raise HTTPException(status_code=404, detail="Class not found")

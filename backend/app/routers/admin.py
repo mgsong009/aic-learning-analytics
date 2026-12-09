@@ -80,7 +80,9 @@ async def analysis_run_reprocess(
     return await reprocess_analysis_run(db, run_id)
 
 
-@router.post("/benchmarks", response_model=BenchmarkRunCreated, status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/benchmarks", response_model=BenchmarkRunCreated, status_code=status.HTTP_202_ACCEPTED
+)
 async def benchmark_create(
     body: BenchmarkRunCreate = Body(default_factory=BenchmarkRunCreate),
     user: dict = Depends(admin_only),

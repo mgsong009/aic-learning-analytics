@@ -1,8 +1,18 @@
 from datetime import datetime
 from typing import Optional
 from sqlalchemy import (
-    Boolean, Integer, String, Text, Enum, DateTime, Float, ForeignKey,
-    UniqueConstraint, Index, func, JSON
+    Boolean,
+    Integer,
+    String,
+    Text,
+    Enum,
+    DateTime,
+    Float,
+    ForeignKey,
+    UniqueConstraint,
+    Index,
+    func,
+    JSON,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
@@ -19,7 +29,9 @@ class User(Base):
     name: Mapped[str] = mapped_column(EncryptedText, nullable=False)
     email: Mapped[Optional[str]] = mapped_column(EncryptedText)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
 
     taught_classes: Mapped[list["Class"]] = relationship(back_populates="teacher")
     enrollments: Mapped[list["ClassEnrollment"]] = relationship(back_populates="student")
@@ -38,7 +50,9 @@ class Class(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     class_code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
     class_name: Mapped[str] = mapped_column(String(256), nullable=False)
-    teacher_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
+    teacher_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    )
     semester: Mapped[Optional[str]] = mapped_column(String(32))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
@@ -52,8 +66,12 @@ class ClassEnrollment(Base):
     __table_args__ = (UniqueConstraint("class_id", "student_id", name="uq_enrollment"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    class_id: Mapped[int] = mapped_column(Integer, ForeignKey("classes.id", ondelete="CASCADE"), nullable=False)
-    student_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    class_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("classes.id", ondelete="CASCADE"), nullable=False
+    )
+    student_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
     enrolled_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     cls: Mapped["Class"] = relationship(back_populates="enrollments")
@@ -64,7 +82,9 @@ class Assignment(Base):
     __tablename__ = "assignments"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    class_id: Mapped[int] = mapped_column(Integer, ForeignKey("classes.id", ondelete="CASCADE"), nullable=False)
+    class_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("classes.id", ondelete="CASCADE"), nullable=False
+    )
     title: Mapped[str] = mapped_column(String(512), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text)
     course_code: Mapped[Optional[str]] = mapped_column(String(32))
@@ -81,8 +101,12 @@ class Submission(Base):
     __table_args__ = (UniqueConstraint("assignment_id", "student_id", name="uq_submission"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    assignment_id: Mapped[int] = mapped_column(Integer, ForeignKey("assignments.id", ondelete="CASCADE"), nullable=False)
-    student_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    assignment_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("assignments.id", ondelete="CASCADE"), nullable=False
+    )
+    student_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
     chatgpt_before: Mapped[str] = mapped_column(Text, nullable=False)
     user_prompt: Mapped[str] = mapped_column(Text, nullable=False)
     essay: Mapped[str] = mapped_column(Text, nullable=False)
@@ -100,7 +124,9 @@ class Metric(Base):
     __tablename__ = "metrics"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    submission_id: Mapped[int] = mapped_column(Integer, ForeignKey("submissions.id", ondelete="CASCADE"), unique=True, nullable=False)
+    submission_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("submissions.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
     pi_score: Mapped[Optional[int]] = mapped_column(Integer)
     ui_score: Mapped[Optional[int]] = mapped_column(Integer)
     oi_score: Mapped[Optional[int]] = mapped_column(Integer)
@@ -130,8 +156,12 @@ class AnalysisJob(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     job_uuid: Mapped[str] = mapped_column(String(36), unique=True, nullable=False)
-    submission_id: Mapped[int] = mapped_column(Integer, ForeignKey("submissions.id", ondelete="CASCADE"), nullable=False)
-    status: Mapped[str] = mapped_column(Enum("pending", "running", "done", "failed"), default="pending")
+    submission_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("submissions.id", ondelete="CASCADE"), nullable=False
+    )
+    status: Mapped[str] = mapped_column(
+        Enum("pending", "running", "done", "failed"), default="pending"
+    )
     error_message: Mapped[Optional[str]] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     started_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
@@ -150,7 +180,9 @@ class AnalysisRun(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     run_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     job_uuid: Mapped[Optional[str]] = mapped_column(String(36), unique=True)
-    submission_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("submissions.id", ondelete="SET NULL"))
+    submission_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("submissions.id", ondelete="SET NULL")
+    )
     course: Mapped[Optional[str]] = mapped_column(String(32))
     assignment: Mapped[Optional[str]] = mapped_column(String(512))
     status: Mapped[str] = mapped_column(Enum("running", "completed", "failed"), default="running")
@@ -181,7 +213,9 @@ class BenchmarkRun(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     run_id: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     label: Mapped[Optional[str]] = mapped_column(String(128))
-    status: Mapped[str] = mapped_column(Enum("pending", "running", "completed", "failed", "canceled"), default="pending")
+    status: Mapped[str] = mapped_column(
+        Enum("pending", "running", "completed", "failed", "canceled"), default="pending"
+    )
     dataset_snapshot: Mapped[Optional[dict]] = mapped_column(JSON)
     dataset_hash: Mapped[Optional[str]] = mapped_column(String(64))
     pipeline_version: Mapped[Optional[str]] = mapped_column(String(64))
@@ -202,7 +236,9 @@ class BenchmarkRun(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     started_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
 
     items: Mapped[list["BenchmarkRunItem"]] = relationship(back_populates="benchmark_run")
 
@@ -211,17 +247,25 @@ class BenchmarkRunItem(Base):
     __tablename__ = "benchmark_run_items"
     __table_args__ = (
         UniqueConstraint("benchmark_run_id", "sample_index", name="uq_benchmark_run_item_index"),
-        UniqueConstraint("benchmark_run_id", "submission_id", name="uq_benchmark_run_item_submission"),
+        UniqueConstraint(
+            "benchmark_run_id", "submission_id", name="uq_benchmark_run_item_submission"
+        ),
         Index("idx_benchmark_run_items_status", "status"),
         Index("idx_benchmark_run_items_submission_id", "submission_id"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    benchmark_run_id: Mapped[int] = mapped_column(Integer, ForeignKey("benchmark_runs.id", ondelete="CASCADE"), nullable=False)
-    submission_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("submissions.id", ondelete="SET NULL"))
+    benchmark_run_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("benchmark_runs.id", ondelete="CASCADE"), nullable=False
+    )
+    submission_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("submissions.id", ondelete="SET NULL")
+    )
     sample_index: Mapped[int] = mapped_column(Integer, nullable=False)
     is_warmup: Mapped[bool] = mapped_column(Boolean, default=False)
-    status: Mapped[str] = mapped_column(Enum("pending", "running", "completed", "failed", "skipped"), default="pending")
+    status: Mapped[str] = mapped_column(
+        Enum("pending", "running", "completed", "failed", "skipped"), default="pending"
+    )
     metric_snapshot: Mapped[Optional[dict]] = mapped_column(JSON)
     runtime_sec: Mapped[Optional[float]] = mapped_column(Float)
     error_message: Mapped[Optional[str]] = mapped_column(Text)
@@ -240,13 +284,25 @@ class TeacherFeedback(Base):
     __table_args__ = (UniqueConstraint("assignment_id", "student_id", name="uq_feedback"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    assignment_id: Mapped[int] = mapped_column(Integer, ForeignKey("assignments.id", ondelete="CASCADE"), nullable=False)
-    student_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    teacher_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    assignment_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("assignments.id", ondelete="CASCADE"), nullable=False
+    )
+    student_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    teacher_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
     content: Mapped[str] = mapped_column(EncryptedText, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
 
     assignment: Mapped["Assignment"] = relationship(back_populates="feedbacks")
-    student: Mapped["User"] = relationship(back_populates="feedbacks_received", foreign_keys=[student_id])
-    teacher: Mapped["User"] = relationship(back_populates="feedbacks_given", foreign_keys=[teacher_id])
+    student: Mapped["User"] = relationship(
+        back_populates="feedbacks_received", foreign_keys=[student_id]
+    )
+    teacher: Mapped["User"] = relationship(
+        back_populates="feedbacks_given", foreign_keys=[teacher_id]
+    )

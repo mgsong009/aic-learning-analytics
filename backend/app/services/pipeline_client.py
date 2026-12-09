@@ -2,9 +2,21 @@ import httpx
 from app.config import settings
 
 DEFAULT_KEYWORDS = [
-    "however", "although", "because", "why", "how", "compare",
-    "contrast", "analyze", "evaluate", "critique", "moreover",
-    "therefore", "consequently", "alternatively", "nevertheless",
+    "however",
+    "although",
+    "because",
+    "why",
+    "how",
+    "compare",
+    "contrast",
+    "analyze",
+    "evaluate",
+    "critique",
+    "moreover",
+    "therefore",
+    "consequently",
+    "alternatively",
+    "nevertheless",
 ]
 
 PIPELINE_CONFIG = {

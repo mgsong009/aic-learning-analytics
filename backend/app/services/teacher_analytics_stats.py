@@ -55,42 +55,52 @@ def build_advanced_statistics(rows) -> Dict[str, Any]:
         percentiles = _percentile_ranks(scores)
         reliability_label = "unstable" if len(group) < 5 else "stable"
 
-        summary.append({
-            "assignment_id": assignment_id,
-            "assignment_title": group[0]["assignment_title"],
-            "assignment_mean_aic": _round(assignment_mean),
-            "assignment_std_aic": _round(assignment_std),
-            "overall_mean_aic": _round(overall_mean),
-            "difficulty_label": _difficulty_label(offset),
-            "adjustment_offset": _round(offset),
-            "n": len(group),
-            "reliability_label": reliability_label,
-            "method_note": _assignment_method_note(len(group)),
-            "interpretation": _difficulty_interpretation(offset),
-        })
+        summary.append(
+            {
+                "assignment_id": assignment_id,
+                "assignment_title": group[0]["assignment_title"],
+                "assignment_mean_aic": _round(assignment_mean),
+                "assignment_std_aic": _round(assignment_std),
+                "overall_mean_aic": _round(overall_mean),
+                "difficulty_label": _difficulty_label(offset),
+                "adjustment_offset": _round(offset),
+                "n": len(group),
+                "reliability_label": reliability_label,
+                "method_note": _assignment_method_note(len(group)),
+                "interpretation": _difficulty_interpretation(offset),
+            }
+        )
 
         for record in sorted(group, key=lambda item: (item["student_name"], item["student_id"])):
             raw_aic = record["aic_score"]
             adjusted_aic = _clamp(raw_aic + offset)
-            assignment_z = None if assignment_std in (None, 0) else (raw_aic - assignment_mean) / assignment_std
+            assignment_z = (
+                None
+                if assignment_std in (None, 0)
+                else (raw_aic - assignment_mean) / assignment_std
+            )
             percentile_rank = percentiles[raw_aic]
             z_by_key[(record["student_id"], assignment_id)] = assignment_z
-            students.append({
-                "student_id": record["student_id"],
-                "student_name": record["student_name"],
-                "assignment_id": assignment_id,
-                "raw_aic": _round(raw_aic),
-                "adjusted_aic": _round(adjusted_aic),
-                "assignment_z": _round(assignment_z, 2),
-                "percentile_rank": _round(percentile_rank),
-                "interpretation": _student_interpretation(percentile_rank, offset),
-            })
+            students.append(
+                {
+                    "student_id": record["student_id"],
+                    "student_name": record["student_name"],
+                    "assignment_id": assignment_id,
+                    "raw_aic": _round(raw_aic),
+                    "adjusted_aic": _round(adjusted_aic),
+                    "assignment_z": _round(assignment_z, 2),
+                    "percentile_rank": _round(percentile_rank),
+                    "interpretation": _student_interpretation(percentile_rank, offset),
+                }
+            )
 
     confidence_intervals = [_confidence_interval("overall", None, "전체 AIC", overall_scores)]
     for assignment_id in sorted(assignment_groups):
         group = assignment_groups[assignment_id]
         scores = [record["aic_score"] for record in group]
-        confidence_intervals.append(_confidence_interval("assignment", assignment_id, group[0]["assignment_title"], scores))
+        confidence_intervals.append(
+            _confidence_interval("assignment", assignment_id, group[0]["assignment_title"], scores)
+        )
 
     anomaly_items = _detect_anomalies(records, z_by_key)
     summary_counts = _anomaly_summary_counts(anomaly_items)
@@ -100,10 +110,13 @@ def build_advanced_statistics(rows) -> Dict[str, Any]:
         "clusters": _build_clusters(records),
         "strategies": _build_strategies(records),
         "effort_samples": _build_effort_samples(records),
-        "effort_correlation": _round(_pearson(
-            [_effort_value(record) for record in records],
-            [record["aic_score"] for record in records],
-        ), 2),
+        "effort_correlation": _round(
+            _pearson(
+                [_effort_value(record) for record in records],
+                [record["aic_score"] for record in records],
+            ),
+            2,
+        ),
         "topic_oi_samples": _build_topic_oi_samples(records),
         "similarity_bands": _build_similarity_bands(records),
         "difficulty_adjusted_aic": {
@@ -213,7 +226,9 @@ def _student_interpretation(percentile_rank: float, offset: float) -> str:
     return f"난이도 보정 후 {relative}입니다."
 
 
-def _confidence_interval(target_type: str, target_id: Optional[int], target_title: str, scores: List[float]) -> Dict[str, Any]:
+def _confidence_interval(
+    target_type: str, target_id: Optional[int], target_title: str, scores: List[float]
+) -> Dict[str, Any]:
     n = len(scores)
     avg = _mean(scores) if scores else None
     std = _sample_std(scores)
@@ -295,7 +310,9 @@ def _t_critical_95(df: int) -> float:
     return table.get(df, 1.96)
 
 
-def _detect_anomalies(records: List[Dict[str, Any]], z_by_key: Dict[tuple, Optional[float]]) -> List[Dict[str, Any]]:
+def _detect_anomalies(
+    records: List[Dict[str, Any]], z_by_key: Dict[tuple, Optional[float]]
+) -> List[Dict[str, Any]]:
     items = []
     for record in records:
         z_score = z_by_key.get((record["student_id"], record["assignment_id"]))
@@ -312,7 +329,14 @@ def _add_if(items: List[Dict[str, Any]], item: Optional[Dict[str, Any]]) -> None
         items.append(item)
 
 
-def _base_item(record: Dict[str, Any], rule_key: str, label: str, severity: str, evidence: Dict[str, Any], teacher_action: str) -> Dict[str, Any]:
+def _base_item(
+    record: Dict[str, Any],
+    rule_key: str,
+    label: str,
+    severity: str,
+    evidence: Dict[str, Any],
+    teacher_action: str,
+) -> Dict[str, Any]:
     return {
         "student_id": record["student_id"],
         "student_name": record["student_name"],
@@ -377,7 +401,9 @@ def _low_topic_high_revision_signal(record: Dict[str, Any]) -> Optional[Dict[str
     return None
 
 
-def _imbalanced_high_score_signal(record: Dict[str, Any], z_score: Optional[float]) -> Optional[Dict[str, Any]]:
+def _imbalanced_high_score_signal(
+    record: Dict[str, Any], z_score: Optional[float]
+) -> Optional[Dict[str, Any]]:
     scores = [record["pi_score"], record["ui_score"], record["oi_score"]]
     if z_score is None or any(score is None for score in scores):
         return None
@@ -454,12 +480,14 @@ def _build_clusters(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     clusters = []
     for label, color, predicate in cluster_defs:
         points = [_cluster_point(record) for record in records if predicate(record)]
-        clusters.append({
-            "label": label,
-            "count": len(points),
-            "color": color,
-            "points": points,
-        })
+        clusters.append(
+            {
+                "label": label,
+                "count": len(points),
+                "color": color,
+                "points": points,
+            }
+        )
     return clusters
 
 
@@ -483,10 +511,34 @@ def _cluster_point(record: Dict[str, Any]) -> Dict[str, Any]:
 
 def _empty_strategies() -> List[Dict[str, Any]]:
     return [
-        {"key": "expert", "title": "Expert", "desc": "질문도 좋고 수정도 많음", "count": 0, "tone": "blue"},
-        {"key": "thinker", "title": "Thinker", "desc": "질문은 좋지만 수정 적음", "count": 0, "tone": "yellow"},
-        {"key": "editor", "title": "Editor", "desc": "질문은 약하나 수정 많음", "count": 0, "tone": "orange"},
-        {"key": "passive", "title": "Passive", "desc": "질문도 약하고 수정도 적음", "count": 0, "tone": "red"},
+        {
+            "key": "expert",
+            "title": "Expert",
+            "desc": "질문도 좋고 수정도 많음",
+            "count": 0,
+            "tone": "blue",
+        },
+        {
+            "key": "thinker",
+            "title": "Thinker",
+            "desc": "질문은 좋지만 수정 적음",
+            "count": 0,
+            "tone": "yellow",
+        },
+        {
+            "key": "editor",
+            "title": "Editor",
+            "desc": "질문은 약하나 수정 많음",
+            "count": 0,
+            "tone": "orange",
+        },
+        {
+            "key": "passive",
+            "title": "Passive",
+            "desc": "질문도 약하고 수정도 적음",
+            "count": 0,
+            "tone": "red",
+        },
     ]
 
 
@@ -526,12 +578,14 @@ def _build_effort_samples(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]
         aic = record["aic_score"]
         if effort is None or aic is None:
             continue
-        samples.append({
-            "x": _round(effort),
-            "y": _round(aic),
-            "student_id": record["student_id"],
-            "name": record["student_name"],
-        })
+        samples.append(
+            {
+                "x": _round(effort),
+                "y": _round(aic),
+                "student_id": record["student_id"],
+                "name": record["student_name"],
+            }
+        )
     return samples
 
 
@@ -542,12 +596,14 @@ def _build_topic_oi_samples(records: List[Dict[str, Any]]) -> List[Dict[str, Any
         oi = record["oi_score"]
         if topic is None or oi is None:
             continue
-        samples.append({
-            "x": _round(topic),
-            "y": _round(oi),
-            "student_id": record["student_id"],
-            "name": record["student_name"],
-        })
+        samples.append(
+            {
+                "x": _round(topic),
+                "y": _round(oi),
+                "student_id": record["student_id"],
+                "name": record["student_name"],
+            }
+        )
     return samples
 
 

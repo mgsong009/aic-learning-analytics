@@ -16,9 +16,9 @@ from app.services.job_service import create_and_dispatch_job
 
 async def get_admin_dashboard_stats(db: AsyncSession) -> dict:
     # Users by role
-    user_rows = (await db.execute(
-        select(User.role, func.count(User.id).label("cnt")).group_by(User.role)
-    )).all()
+    user_rows = (
+        await db.execute(select(User.role, func.count(User.id).label("cnt")).group_by(User.role))
+    ).all()
     role_map = {r: c for r, c in user_rows}
 
     # Classes
@@ -28,16 +28,22 @@ async def get_admin_dashboard_stats(db: AsyncSession) -> dict:
 
     # Assignments and submissions
     submission_count = (await db.execute(select(func.count(Submission.id)))).scalar_one()
-    analyzed_count = (await db.execute(
-        select(func.count(Metric.id)).where(Metric.aic_score.isnot(None))
-    )).scalar_one()
-    submission_rate = round(submission_count / enrollment_count * 100, 1) if enrollment_count else 0.0
+    analyzed_count = (
+        await db.execute(select(func.count(Metric.id)).where(Metric.aic_score.isnot(None)))
+    ).scalar_one()
+    submission_rate = (
+        round(submission_count / enrollment_count * 100, 1) if enrollment_count else 0.0
+    )
     analysis_rate = round(analyzed_count / submission_count * 100, 1) if submission_count else 0.0
 
     # Analysis job status counts
-    job_rows = (await db.execute(
-        select(AnalysisJob.status, func.count(AnalysisJob.id).label("cnt")).group_by(AnalysisJob.status)
-    )).all()
+    job_rows = (
+        await db.execute(
+            select(AnalysisJob.status, func.count(AnalysisJob.id).label("cnt")).group_by(
+                AnalysisJob.status
+            )
+        )
+    ).all()
     job_map = {s: c for s, c in job_rows}
     done = job_map.get("done", 0)
     failed = job_map.get("failed", 0)
@@ -45,14 +51,16 @@ async def get_admin_dashboard_stats(db: AsyncSession) -> dict:
     completion_rate = round(done / total_finished * 100, 1) if total_finished else 0.0
 
     # Score averages
-    score_row = (await db.execute(
-        select(
-            func.round(func.avg(Metric.aic_score), 1),
-            func.round(func.avg(Metric.pi_score), 1),
-            func.round(func.avg(Metric.ui_score), 1),
-            func.round(func.avg(Metric.oi_score), 1),
-        ).where(Metric.aic_score.isnot(None))
-    )).one()
+    score_row = (
+        await db.execute(
+            select(
+                func.round(func.avg(Metric.aic_score), 1),
+                func.round(func.avg(Metric.pi_score), 1),
+                func.round(func.avg(Metric.ui_score), 1),
+                func.round(func.avg(Metric.oi_score), 1),
+            ).where(Metric.aic_score.isnot(None))
+        )
+    ).one()
 
     # Feedback count
     feedback_count = (await db.execute(select(func.count(TeacherFeedback.id)))).scalar_one()
@@ -94,9 +102,13 @@ async def get_admin_dashboard_stats(db: AsyncSession) -> dict:
 
 
 async def get_latest_analysis_run(db: AsyncSession) -> dict:
-    run = (await db.execute(
-        select(AnalysisRun).order_by(desc(AnalysisRun.created_at), desc(AnalysisRun.id)).limit(1)
-    )).scalar_one_or_none()
+    run = (
+        await db.execute(
+            select(AnalysisRun)
+            .order_by(desc(AnalysisRun.created_at), desc(AnalysisRun.id))
+            .limit(1)
+        )
+    ).scalar_one_or_none()
     if not run:
         raise HTTPException(status_code=404, detail="No analysis run data is available")
     return _serialize_analysis_run(run)
@@ -146,9 +158,9 @@ async def reprocess_analysis_run(db: AsyncSession, run_id: str) -> dict:
 
 
 async def _get_analysis_run(db: AsyncSession, run_id: str) -> AnalysisRun:
-    run = (await db.execute(
-        select(AnalysisRun).where(AnalysisRun.run_id == run_id)
-    )).scalar_one_or_none()
+    run = (
+        await db.execute(select(AnalysisRun).where(AnalysisRun.run_id == run_id))
+    ).scalar_one_or_none()
     if not run:
         raise HTTPException(status_code=404, detail=f"Analysis run {run_id} was not found")
     return run

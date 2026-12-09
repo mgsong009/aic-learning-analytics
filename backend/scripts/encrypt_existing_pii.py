@@ -21,7 +21,9 @@ def should_encrypt(value: str | None) -> bool:
 async def alter_operational_columns(connection) -> None:
     await connection.execute(text("ALTER TABLE users MODIFY COLUMN name TEXT NOT NULL"))
     await connection.execute(text("ALTER TABLE users MODIFY COLUMN email TEXT NULL"))
-    await connection.execute(text("ALTER TABLE teacher_feedback MODIFY COLUMN content TEXT NOT NULL"))
+    await connection.execute(
+        text("ALTER TABLE teacher_feedback MODIFY COLUMN content TEXT NOT NULL")
+    )
 
 
 async def encrypt_users(connection, *, dry_run: bool) -> int:
@@ -79,8 +81,14 @@ async def encrypt_feedback(connection, *, dry_run: bool) -> int:
 
 
 async def main() -> None:
-    parser = argparse.ArgumentParser(description="Encrypt existing operational PII values in MySQL.")
-    parser.add_argument("--dry-run", action="store_true", help="Report rows that would change without updating data.")
+    parser = argparse.ArgumentParser(
+        description="Encrypt existing operational PII values in MySQL."
+    )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Report rows that would change without updating data.",
+    )
     args = parser.parse_args()
 
     engine = create_async_engine(settings.DB_URL, pool_pre_ping=True)
