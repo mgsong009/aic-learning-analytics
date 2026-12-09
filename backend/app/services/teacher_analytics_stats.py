@@ -307,7 +307,23 @@ def _t_critical_95(df: int) -> float:
         29: 2.045,
         30: 2.042,
     }
-    return table.get(df, 1.96)
+    if df in table:
+        return table[df]
+    return _t_quantile_975_series(df)
+
+
+def _t_quantile_975_series(df: int) -> float:
+    """97.5% quantile of Student's t for large df (Abramowitz & Stegun 26.7.5).
+
+    Cornish-Fisher style expansion around the normal quantile; the absolute error
+    is below 1e-6 for df > 30 and the value converges to 1.95996 as df -> infinity.
+    """
+    x = 1.959963984540054  # standard normal 97.5% quantile
+    g1 = (x**3 + x) / 4
+    g2 = (5 * x**5 + 16 * x**3 + 3 * x) / 96
+    g3 = (3 * x**7 + 19 * x**5 + 17 * x**3 - 15 * x) / 384
+    g4 = (79 * x**9 + 776 * x**7 + 1482 * x**5 - 1920 * x**3 - 945 * x) / 92160
+    return x + g1 / df + g2 / df**2 + g3 / df**3 + g4 / df**4
 
 
 def _detect_anomalies(
